@@ -26,22 +26,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         redirect('profile.php');
     }
 
-    if (isset($_POST['update_name'])) {
+    if (isset($_POST['update_profile']) || isset($_POST['update_name'])) {
         $name = trim((string) ($_POST['name'] ?? ''));
+        $rawPhone = (string) ($_POST['phone'] ?? '');
+        $phoneCheck = User::validatePhone($rawPhone);
 
         if (empty($name) || mb_strlen($name) > 100) {
             $profileErrors[] = 'Name is required and must be 100 characters or fewer.';
         }
+        if ($phoneCheck['error'] !== null) {
+            $profileErrors[] = $phoneCheck['error'];
+        }
 
         if (empty($profileErrors)) {
-            User::updateName($userId, $name);
+            User::updateProfile($userId, $name, $phoneCheck['phone']);
             // Keep session copy synced if present; Auth::user() also reloads from DB on redirect
             $_SESSION['user_name'] = $name;
-            flash('success', 'Name updated successfully.');
+            flash('success', 'Profile updated successfully.');
             redirect('profile.php');
         }
 
         $user['name'] = $name;
+        $user['phone'] = trim($rawPhone);
     } elseif (isset($_POST['update_password'])) {
         $currentPassword = (string) ($_POST['current_password'] ?? '');
         $newPassword = (string) ($_POST['new_password'] ?? '');
@@ -76,7 +82,10 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     <div class="col-lg-4">
         <div class="card border-0 shadow-sm p-4 mb-4">
             <h1 class="h4 fw-bold text-primary mb-1"><?= e($user['name']) ?></h1>
-            <p class="text-muted small mb-2"><?= e($user['email']) ?></p>
+            <p class="text-muted small mb-1"><?= e($user['email']) ?></p>
+            <?php if (!empty($user['phone'])): ?>
+                <p class="text-muted small mb-2"><?= e($user['phone']) ?></p>
+            <?php endif; ?>
             <p class="small text-muted mb-0">
                 Role: <span class="badge bg-secondary text-uppercase"><?= e($user['role']) ?></span>
             </p>
@@ -107,7 +116,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
     <div class="col-lg-8">
         <div class="card border-0 shadow-sm p-4 mb-4">
-            <h2 class="h5 fw-bold mb-3">Edit Account Name</h2>
+            <h2 class="h5 fw-bold mb-3">Edit Profile</h2>
 
             <?php if (!empty($profileErrors)): ?>
                 <div class="alert alert-danger">
@@ -135,11 +144,24 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
 
                 <div class="mb-3">
+                    <label for="phone" class="form-label">Phone Number <span class="text-muted small">(optional)</span></label>
+                    <input type="text"
+                           id="phone"
+                           name="phone"
+                           class="form-control"
+                           maxlength="20"
+                           placeholder="e.g. +880 1712 345678"
+                           value="<?= e($user['phone'] ?? '') ?>">
+                    <div class="form-text">Digits, +, and spaces only (shared only after a swap is accepted).</div>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label">Email Address</label>
                     <input type="email" class="form-control" value="<?= e($user['email']) ?>" disabled>
                 </div>
 
-                <button type="submit" name="update_name" value="1" class="btn btn-primary">Save Name</button>
+                <button type="submit" name="update_profile" value="1" class="btn btn-primary">Save Profile</button>
             </form>
         </div>
 

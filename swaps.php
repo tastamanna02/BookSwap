@@ -47,12 +47,18 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId): st
     $giveBook = $isOwner ? (string) $swap['requested_book_title'] : (string) $swap['offered_book_title'];
     $getBook = $isOwner ? (string) $swap['offered_book_title'] : (string) $swap['requested_book_title'];
     $otherName = $isOwner ? (string) $swap['requester_name'] : (string) $swap['owner_name'];
+    $status = (string) $swap['status'];
+    $otherEmail = ($status === 'accepted')
+        ? (string) ($isOwner ? ($swap['requester_email'] ?? '') : ($swap['owner_email'] ?? ''))
+        : '';
+    $otherPhone = ($status === 'accepted')
+        ? trim((string) ($isOwner ? ($swap['requester_phone'] ?? '') : ($swap['owner_phone'] ?? '')))
+        : '';
     $rawDate = !empty($swap['completed_at']) ? (string) $swap['completed_at'] : (string) $swap['created_at'];
     $dateLabel = !empty($swap['completed_at']) ? 'Completed' : 'Requested';
     $formattedDate = date('M j, Y', strtotime($rawDate));
 
     $swapId = (int) $swap['id'];
-    $status = (string) $swap['status'];
     $iConfirmed = $isOwner ? ((int) $swap['owner_confirmed'] === 1) : ((int) $swap['requester_confirmed'] === 1);
     $theyConfirmed = $isOwner ? ((int) $swap['requester_confirmed'] === 1) : ((int) $swap['owner_confirmed'] === 1);
 
@@ -83,7 +89,39 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId): st
                 <span><strong><?= e($dateLabel) ?>:</strong> <?= e($formattedDate) ?></span>
             </div>
 
-            <?php if ($group === 'active'): ?>
+            <?php if ($group === 'active' && $status === 'accepted'): ?>
+                <?php
+                $contactCopyParts = [$otherName];
+                if ($otherEmail !== '') {
+                    $contactCopyParts[] = $otherEmail;
+                }
+                if ($otherPhone !== '') {
+                    $contactCopyParts[] = $otherPhone;
+                }
+                $contactCopyText = implode(' | ', $contactCopyParts);
+                ?>
+                <div class="alert alert-light border py-2 px-3 small mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div class="text-break">
+                            <div class="fw-semibold text-dark mb-1">Contact <?= e($otherName) ?></div>
+                            <?php if ($otherEmail !== ''): ?>
+                                <div><strong>Email:</strong> <?= e($otherEmail) ?></div>
+                            <?php endif; ?>
+                            <?php if ($otherPhone !== ''): ?>
+                                <div><strong>Phone:</strong> <?= e($otherPhone) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm"
+                                data-copy-text="<?= e($contactCopyText) ?>">
+                            Copy
+                        </button>
+                    </div>
+                    <div class="text-muted mt-2 pt-2 border-top">
+                        Meet in a public place like the campus
+                    </div>
+                </div>
+
                 <div class="alert alert-info py-2 px-3 small mb-3 d-flex flex-wrap gap-3">
                     <span>
                         <?= $iConfirmed ? '&#10004;' : '&#9203;' ?>

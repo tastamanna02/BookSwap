@@ -325,9 +325,13 @@ final class Swap
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT sr.*,
+            "SELECT sr.*,
                     req.name AS requester_name,
                     own.name AS owner_name,
+                    CASE WHEN sr.status = 'accepted' THEN req.email ELSE NULL END AS requester_email,
+                    CASE WHEN sr.status = 'accepted' THEN req.phone ELSE NULL END AS requester_phone,
+                    CASE WHEN sr.status = 'accepted' THEN own.email ELSE NULL END AS owner_email,
+                    CASE WHEN sr.status = 'accepted' THEN own.phone ELSE NULL END AS owner_phone,
                     rb.title AS requested_book_title,
                     rb.image AS requested_book_image,
                     ob.title AS offered_book_title,
@@ -338,7 +342,7 @@ final class Swap
              INNER JOIN books rb ON sr.requested_book_id = rb.id
              INNER JOIN books ob ON sr.offered_book_id = ob.id
              WHERE sr.requester_id = :u1 OR sr.owner_id = :u2
-             ORDER BY sr.created_at DESC, sr.id DESC'
+             ORDER BY sr.created_at DESC, sr.id DESC"
         );
         $stmt->execute([':u1' => $userId, ':u2' => $userId]);
 

@@ -20,7 +20,7 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, role, failed_attempts, locked_until, created_at
+            'SELECT id, name, email, phone, role, failed_attempts, locked_until, created_at
              FROM users
              WHERE id = ?
              LIMIT 1'
@@ -38,7 +38,7 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, password_hash, role, failed_attempts, locked_until, created_at
+            'SELECT id, name, email, phone, password_hash, role, failed_attempts, locked_until, created_at
              FROM users
              WHERE email = ?
              LIMIT 1'
@@ -69,6 +69,48 @@ class User
         ]);
 
         return (int) $pdo->lastInsertId();
+    }
+
+    /**
+     * Validate and normalize an optional phone number (digits, +, spaces; max 20 chars).
+     * Returns ['phone' => ?string, 'error' => ?string].
+     */
+    public static function validatePhone($rawPhone): array
+    {
+        if ($rawPhone === null) {
+            return ['phone' => null, 'error' => null];
+        }
+
+        if (!is_scalar($rawPhone) || is_bool($rawPhone)) {
+            return ['phone' => null, 'error' => 'Phone number must be valid text.'];
+        }
+
+        $trimmed = trim((string) $rawPhone);
+        if ($trimmed === '') {
+            return ['phone' => null, 'error' => null];
+        }
+
+        if (mb_strlen($trimmed) > 20) {
+            return ['phone' => null, 'error' => 'Phone number must be 20 characters or fewer.'];
+        }
+
+        if (!preg_match('/^[0-9+ ]+$/', $trimmed) || !preg_match('/[0-9]/', $trimmed)) {
+            return ['phone' => null, 'error' => 'Phone number may only contain digits, +, and spaces.'];
+        }
+
+        return ['phone' => $trimmed, 'error' => null];
+    }
+
+    /**
+     * Update a user's display name and optional phone number.
+     */
+    public static function updateProfile(int $id, string $name, ?string $phone = null): bool
+    {
+        $pdo = Database::pdo();
+        $cleanPhone = ($phone !== null && trim($phone) !== '') ? trim($phone) : null;
+        $stmt = $pdo->prepare('UPDATE users SET name = ?, phone = ? WHERE id = ?');
+
+        return $stmt->execute([trim($name), $cleanPhone, $id]);
     }
 
     /**

@@ -49,4 +49,54 @@
             showAlert((result && result.message) || 'Something went wrong, try again.', 'danger');
         }
     });
+
+    document.addEventListener('click', async function (event) {
+        const copyBtn = event.target.closest('[data-copy-text]');
+        if (!copyBtn) {
+            return;
+        }
+
+        const text = copyBtn.getAttribute('data-copy-text') || '';
+        if (!text) {
+            return;
+        }
+
+        const resetLabel = copyBtn.getAttribute('data-default-label') || copyBtn.textContent.trim() || 'Copy';
+        copyBtn.setAttribute('data-default-label', resetLabel);
+
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            } catch (err) {
+                copied = false;
+            }
+        }
+
+        if (!copied) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                copied = document.execCommand('copy');
+            } catch (err) {
+                copied = false;
+            }
+            document.body.removeChild(temp);
+        }
+
+        if (copied) {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () {
+                copyBtn.textContent = resetLabel;
+            }, 1500);
+        } else {
+            showAlert('Could not copy contact details automatically.', 'warning');
+        }
+    });
 })();
