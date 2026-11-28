@@ -20,7 +20,9 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, phone, role, failed_attempts, locked_until, created_at
+            'SELECT id, name, email, phone, role, failed_attempts, locked_until,
+                    (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
+                    created_at
              FROM users
              WHERE id = ?
              LIMIT 1'
@@ -38,7 +40,9 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, phone, password_hash, role, failed_attempts, locked_until, created_at
+            'SELECT id, name, email, phone, password_hash, role, failed_attempts, locked_until,
+                    (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
+                    created_at
              FROM users
              WHERE email = ?
              LIMIT 1'
@@ -151,14 +155,30 @@ class User
 
     /**
      * Return true if the user's account is currently inside a lockout window.
+     * Comparison runs purely in MySQL via locked_until > NOW() to prevent clock/timezone drift.
      */
     public static function isLocked(array $user): bool
     {
-        if (empty($user['locked_until'])) {
+        if (array_key_exists('is_locked', $user)) {
+            return (int) $user['is_locked'] === 1;
+        }
+
+        if (empty($user['locked_until']) || empty($user['id'])) {
             return false;
         }
 
-        return strtotime((string) $user['locked_until']) > time();
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare(
+            'SELECT 1
+             FROM users
+             WHERE id = ?
+               AND locked_until IS NOT NULL
+               AND locked_until > NOW()
+             LIMIT 1'
+        );
+        $stmt->execute([(int) $user['id']]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     /**

@@ -57,6 +57,9 @@ final class Database
             ]
         );
 
+        // Keep MySQL NOW() / TIMESTAMP session functions in Asia/Dhaka (+06:00)
+        self::$instance->exec("SET time_zone = '+06:00'");
+
         return self::$instance;
     }
 }

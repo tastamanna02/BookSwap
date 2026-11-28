@@ -9,6 +9,9 @@
 
 declare(strict_types=1);
 
+// Keep PHP date/time functions aligned with MySQL's +06:00 session timezone
+date_default_timezone_set('Asia/Dhaka');
+
 // Log PHP errors on the server instead of exposing stack traces in the browser
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
