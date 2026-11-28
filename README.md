@@ -171,9 +171,8 @@ BookSwap/
 │
 ├── api/                        # JSON Fetch endpoints (protected by api_guard + X-CSRF-Token)
 │   ├── books.php               # GET  - Public paginated book search/filter
-│   ├── book_delete.php         # POST - Owner/admin book deletion + image cleanup (active)
-│   ├── swap.php                # POST - Unified swap endpoint: request/accept/decline/cancel/confirm (active)
-│   └── ...                     # Earlier unreferenced prototypes (admin-delete-book.php, book-delete.php, swap-action.php, swap-request.php, swaps.php)
+│   ├── book_delete.php         # POST - Owner/admin book deletion + image cleanup
+│   └── swap.php                # POST - Unified swap endpoint: request/accept/decline/cancel/confirm
 │
 ├── app/                        # Core PHP classes & models (direct HTTP blocked via .htaccess)
 │   ├── .htaccess               # Require all denied
@@ -191,11 +190,10 @@ BookSwap/
 │   ├── css/
 │   │   └── style.css           # Minimal Bootstrap overrides, focus-visible rings, and 375px mobile refinements
 │   └── js/                     # Vanilla Fetch & DOM scripts (no innerHTML)
-│       ├── app.js              # Global helpers, form validation, Fetch wrapper, shared [data-delete-book] handler (active)
-│       ├── browse.js           # Home search, debounce, card grid, and pagination (active)
-│       ├── book.js             # Swap proposal submission on book.php (active)
-│       ├── swaps.js            # Swap action buttons and reload alert flow on swaps.php (active)
-│       └── ...                 # Earlier unreferenced scripts (admin.js, book-detail.js, my-books.js)
+│       ├── app.js              # Global helpers, form validation, Fetch wrapper, shared [data-delete-book] handler
+│       ├── browse.js           # Home search, debounce, card grid, and pagination
+│       ├── book.js             # Swap proposal submission on book.php
+│       └── swaps.js            # Swap action buttons, clipboard Copy, and reload alert flow on swaps.php
 │
 ├── config/
 │   ├── .htaccess               # Require all denied (protects DB credentials from HTTP reads)

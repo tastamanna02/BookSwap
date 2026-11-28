@@ -381,7 +381,7 @@ document.addEventListener('click', async (event) => {
     }
 });
 
-// Compatibility helpers used by page-specific scripts (browse.js, book-detail.js, swaps.js)
+// Compatibility helpers used by page-specific scripts (book.js, browse.js, swaps.js)
 window.BookSwap = {
     apiUrl: buildUrl,
     fetchJson: function (path, options) {
