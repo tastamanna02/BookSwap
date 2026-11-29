@@ -170,6 +170,8 @@ BookSwap/
 ├── logout.php                  # CSRF-protected POST logout handler
 │
 ├── api/                        # JSON Fetch endpoints (protected by api_guard + X-CSRF-Token)
+│   ├── ai-listing.php          # POST - AI book description & category suggestion (rate-limited)
+│   ├── ai-search.php           # POST - AI natural-language book search (rate-limited + cached)
 │   ├── books.php               # GET  - Public paginated book search/filter
 │   ├── book_delete.php         # POST - Owner/admin book deletion + image cleanup
 │   └── swap.php                # POST - Unified swap endpoint: request/accept/decline/cancel/confirm
@@ -178,6 +180,8 @@ BookSwap/
 │   ├── .htaccess               # Require all denied
 │   ├── bootstrap.php           # Error settings, dynamic BASE_URL, secure session cookies, autoloader, helpers
 │   ├── Core/
+│   │   ├── AiClient.php        # Server-side AI REST client (Gemini/OpenAI, cURL timeouts, JSON extractor)
+│   │   ├── AiRateLimit.php     # Atomic MySQL-backed hourly & global daily AI rate limiter
 │   │   ├── Auth.php            # Session user cache, login/logout, requireLogin/requireGuest/requireAdmin
 │   │   ├── Csrf.php            # Per-session CSRF token generation & hash_equals() verification
 │   │   └── Database.php        # Final PDO singleton (exceptions, assoc fetch, native prepared statements)
@@ -196,7 +200,8 @@ BookSwap/
 │       └── swaps.js            # Swap action buttons, clipboard Copy, and reload alert flow on swaps.php
 │
 ├── config/
-│   ├── .htaccess               # Require all denied (protects DB credentials from HTTP reads)
+│   ├── .htaccess               # Require all denied (protects DB & AI credentials from HTTP reads)
+│   ├── ai.example.php          # Committed AI provider/model/timeout/daily-cap template
 │   └── database.php            # MySQL host, database name, username, and password array
 │
 ├── partials/

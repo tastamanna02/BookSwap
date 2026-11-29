@@ -6,6 +6,14 @@ uploads/*
 # Ignore local AI API credentials
 config/ai.php
 
+# Ignore temporary QA fixtures and AI assistant tooling
+.qa_fixtures/
+qa_fixtures/
+agent/
+.agents/
+.claude/
+skills-lock.json
+
 # Ignore OS and local log clutter
 .DS_Store
 Thumbs.db
