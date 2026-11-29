@@ -49,6 +49,24 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     </div>
 </section>
 
+<section class="card border-0 shadow-sm p-3 mb-3">
+    <form id="ai-search-form" class="row g-2 align-items-end">
+        <div class="col-12 col-md-9">
+            <label for="ai-query" class="form-label small fw-semibold mb-1">Describe the book you need (AI Search)</label>
+            <input type="text"
+                   id="ai-query"
+                   name="ai_query"
+                   maxlength="200"
+                   class="form-control"
+                   placeholder="e.g. cheap software engineering textbook under 500 taka">
+        </div>
+        <div class="col-12 col-md-3 d-grid">
+            <button type="submit" id="ai-search-btn" class="btn btn-outline-primary">Ask AI</button>
+        </div>
+    </form>
+    <div id="ai-chips" class="d-flex flex-wrap gap-2 mt-2 d-none" aria-live="polite"></div>
+</section>
+
 <form id="search-form" method="GET" action="<?= e(url('index.php')) ?>" class="card border-0 shadow-sm p-3 mb-4">
     <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4">

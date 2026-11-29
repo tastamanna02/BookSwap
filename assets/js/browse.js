@@ -13,6 +13,10 @@
     const categorySelect = document.getElementById('category');
     const priceMaxInput = document.getElementById('price_max');
     const swapOnlyCheckbox = document.getElementById('swap_only');
+    const aiForm = document.getElementById('ai-search-form');
+    const aiQueryInput = document.getElementById('ai-query');
+    const aiSearchBtn = document.getElementById('ai-search-btn');
+    const aiChipsEl = document.getElementById('ai-chips');
     const countEl = document.getElementById('count');
     const spinnerEl = document.getElementById('spinner');
     const gridEl = document.getElementById('grid');
@@ -309,6 +313,198 @@
         }
     }
 
+    function renderSkeleton(count) {
+        gridEl.replaceChildren();
+        const total = Math.max(1, Number(count || 4));
+        for (let i = 0; i < total; i++) {
+            const col = document.createElement('div');
+            col.className = 'col-sm-6 col-lg-4 col-xl-3';
+
+            const card = document.createElement('div');
+            card.className = 'card h-100 shadow-sm book-card placeholder-glow';
+            card.setAttribute('aria-hidden', 'true');
+
+            const cover = document.createElement('div');
+            cover.className = 'book-cover-box placeholder w-100';
+            card.appendChild(cover);
+
+            const body = document.createElement('div');
+            body.className = 'card-body d-flex flex-column gap-2';
+
+            const line1 = document.createElement('span');
+            line1.className = 'placeholder col-7 rounded';
+            const line2 = document.createElement('span');
+            line2.className = 'placeholder col-5 rounded';
+            const line3 = document.createElement('span');
+            line3.className = 'placeholder col-4 rounded';
+            const btnLine = document.createElement('span');
+            btnLine.className = 'placeholder col-12 rounded py-3 mt-auto';
+
+            body.appendChild(line1);
+            body.appendChild(line2);
+            body.appendChild(line3);
+            body.appendChild(btnLine);
+            card.appendChild(body);
+            col.appendChild(card);
+            gridEl.appendChild(col);
+        }
+    }
+
+    function clearAiChips() {
+        if (!aiChipsEl) {
+            return;
+        }
+        aiChipsEl.replaceChildren();
+        aiChipsEl.classList.add('d-none');
+    }
+
+    function renderAiChips(filters) {
+        if (!aiChipsEl || !filters) {
+            return;
+        }
+        const chips = [];
+        if (filters.q) {
+            chips.push(String(filters.q));
+        }
+        if (filters.category_name) {
+            chips.push(String(filters.category_name));
+        }
+        if (filters.swap_only) {
+            chips.push('Swap only');
+        } else if (filters.price_max !== null && typeof filters.price_max !== 'undefined') {
+            const formatted = formatPrice(filters.price_max);
+            chips.push('Max Tk ' + (formatted !== null ? formatted : String(filters.price_max)));
+        }
+
+        aiChipsEl.replaceChildren();
+        if (chips.length === 0) {
+            aiChipsEl.classList.add('d-none');
+            return;
+        }
+
+        const label = document.createElement('span');
+        label.className = 'small text-muted align-self-center';
+        label.textContent = 'AI filters:';
+        aiChipsEl.appendChild(label);
+
+        chips.forEach(function (text) {
+            const badge = document.createElement('span');
+            badge.className = 'badge rounded-pill text-bg-light border';
+            badge.textContent = text;
+            aiChipsEl.appendChild(badge);
+        });
+
+        aiChipsEl.classList.remove('d-none');
+    }
+
+    function syncFormFromAiFilters(filters) {
+        if (!filters) {
+            return;
+        }
+        if (qInput) {
+            qInput.value = filters.q ? String(filters.q) : '';
+        }
+        if (categorySelect) {
+            categorySelect.value = filters.category_id ? String(filters.category_id) : '0';
+        }
+        if (swapOnlyCheckbox) {
+            swapOnlyCheckbox.checked = Boolean(filters.swap_only);
+        }
+        if (priceMaxInput) {
+            priceMaxInput.value = (!filters.swap_only && filters.price_max !== null && typeof filters.price_max !== 'undefined')
+                ? String(filters.price_max)
+                : '';
+        }
+        syncPriceMaxDisabled();
+    }
+
+    async function runAiSearch() {
+        if (!aiQueryInput) {
+            return;
+        }
+        const query = aiQueryInput.value.trim().slice(0, 200);
+        if (query === '') {
+            aiQueryInput.focus();
+            return;
+        }
+
+        const myRequestId = ++requestCounter;
+        if (typeof setLoading === 'function' && aiSearchBtn) {
+            setLoading(aiSearchBtn, true);
+        }
+        if (spinnerEl) {
+            spinnerEl.classList.remove('d-none');
+        }
+        if (gridEl) {
+            gridEl.setAttribute('aria-busy', 'true');
+        }
+        if (countEl) {
+            countEl.textContent = 'Searching with AI...';
+        }
+        renderSkeleton(4);
+
+        const result = await api('api/ai-search.php', {
+            method: 'POST',
+            data: { query: query },
+        });
+
+        if (typeof setLoading === 'function' && aiSearchBtn) {
+            setLoading(aiSearchBtn, false);
+        }
+
+        if (myRequestId !== requestCounter) {
+            return;
+        }
+
+        if (spinnerEl) {
+            spinnerEl.classList.add('d-none');
+        }
+        if (gridEl) {
+            gridEl.setAttribute('aria-busy', 'false');
+        }
+
+        if (result && result.ok) {
+            const filters = result.filters || {};
+            syncFormFromAiFilters(filters);
+            renderAiChips(filters);
+
+            const items = Array.isArray(result.items) ? result.items : [];
+            const total = Number(result.total || 0);
+            const activePage = Number(result.page || 1);
+            const pages = Number(result.pages || 1);
+            currentPage = activePage;
+
+            if (countEl) {
+                countEl.textContent = total === 1 ? '1 book found' : total + ' books found';
+            }
+
+            renderGrid(items);
+            renderPager(activePage, pages, total);
+            return;
+        }
+
+        // Fallback to standard keyword search using the typed text
+        clearAiChips();
+        if (qInput) {
+            qInput.value = query.slice(0, 100);
+        }
+        if (categorySelect) {
+            categorySelect.value = '0';
+        }
+        if (swapOnlyCheckbox) {
+            swapOnlyCheckbox.checked = false;
+        }
+        if (priceMaxInput) {
+            priceMaxInput.value = '';
+        }
+        syncPriceMaxDisabled();
+
+        if (result && result.message) {
+            showAlert(result.message, 'warning');
+        }
+        await loadBooks(1, false);
+    }
+
     function syncPriceMaxDisabled() {
         if (priceMaxInput && swapOnlyCheckbox) {
             priceMaxInput.disabled = swapOnlyCheckbox.checked;
@@ -349,6 +545,14 @@
             syncPriceMaxDisabled();
             clearTimeout(debounceTimer);
             loadBooks(1, false);
+        });
+    }
+
+    if (aiForm) {
+        aiForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearTimeout(debounceTimer);
+            runAiSearch();
         });
     }
 
