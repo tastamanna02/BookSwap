@@ -3,9 +3,9 @@
  * API Endpoint: AI Book Listing Suggestion (POST)
  *
  * Protected by api_guard('POST', true). Accepts { title, author, condition },
- * enforces a per-user hourly rate limit (15 requests/hour, HTTP 429), calls
- * AiClient::ask(), validates the JSON response strictly, and returns
- * { ok, description, category_id }.
+ * enforces a DB-backed atomic per-user hourly limit (15/hour) + global daily
+ * cap via AiRateLimit::hit(), calls AiClient::ask(), validates the JSON
+ * response strictly, and returns { ok, description, category_id }.
  */
 
 declare(strict_types=1);
@@ -24,36 +24,18 @@ if ($title === '' || $author === '') {
     json_out(['ok' => false, 'message' => 'Please enter both title and author first.'], 400);
 }
 
-$conditionLabel = Book::CONDITIONS[$condition] ?? ($condition !== '' ? $condition : 'Good');
+$conditionLabel = Book::CONDITIONS[$condition] ?? 'Good';
 
-// Enforce per-user rate limit: max 15 AI calls per rolling hour (3600s)
 $userId = (int) Auth::id();
-$now = time();
-$windowStart = $now - 3600;
-
-if (!isset($_SESSION['ai_listing_calls']) || !is_array($_SESSION['ai_listing_calls'])) {
-    $_SESSION['ai_listing_calls'] = [];
-}
-$userCalls = $_SESSION['ai_listing_calls'][$userId] ?? [];
-if (!is_array($userCalls)) {
-    $userCalls = [];
+$rate = AiRateLimit::hit('listing', (string) $userId, 15);
+if (!$rate['allowed']) {
+    json_out(['ok' => false, 'message' => $rate['message']], 429);
 }
 
-$userCalls = array_values(array_filter(
-    $userCalls,
-    static fn($ts): bool => is_int($ts) && $ts >= $windowStart
-));
-
-if (count($userCalls) >= 15) {
-    $_SESSION['ai_listing_calls'][$userId] = $userCalls;
-    json_out([
-        'ok'      => false,
-        'message' => 'You have reached the hourly limit of 15 AI suggestions. Please try again later or fill it in manually.',
-    ], 429);
+// Release the PHP session lock before making the outbound cURL request
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
 }
-
-$userCalls[] = $now;
-$_SESSION['ai_listing_calls'][$userId] = $userCalls;
 
 $categories = Book::categories();
 $validCategoryIds = [];

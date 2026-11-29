@@ -22,8 +22,11 @@ return [
     'max_tokens' => 300,
 
     // HTTP request timeout in seconds
-    'timeout'    => 15,
+    'timeout'            => 15,
+
+    // App-wide daily cap across all AI endpoints and users/IPs
+    'max_per_day_global' => 300,
 
     // Set to true in config/ai.php once api_key is configured; false uses offline mock mode
-    'enabled'    => false,
+    'enabled'            => false,
 ];

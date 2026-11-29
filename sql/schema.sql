@@ -108,3 +108,24 @@ INSERT IGNORE INTO categories (name) VALUES
 ('Self-help'),
 ('Children'),
 ('Other');
+
+-- ---------------------------------------------------------------------------
+-- 6. ai_usage: atomic per-hour AI rate limiting + global daily budget tracking
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ai_usage (
+    scope VARCHAR(20) NOT NULL,
+    subject VARCHAR(64) NOT NULL,
+    window_start DATETIME NOT NULL,
+    count INT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (scope, subject, window_start),
+    INDEX idx_ai_usage_window (window_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 7. ai_cache: 24-hour cache for normalized AI search filter extractions
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ai_cache (
+    cache_key CHAR(64) PRIMARY KEY,
+    filters_json TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
