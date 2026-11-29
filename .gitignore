@@ -3,6 +3,9 @@ uploads/*
 !uploads/.htaccess
 !uploads/.gitkeep
 
+# Ignore local AI API credentials
+config/ai.php
+
 # Ignore OS and local log clutter
 .DS_Store
 Thumbs.db

@@ -260,13 +260,22 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     </div>
 
                     <div class="col-12">
-                        <label for="description" class="form-label">Description &amp; Notes <span class="text-muted small">(optional)</span></label>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <label for="description" class="form-label mb-0">Description &amp; Notes <span class="text-muted small">(optional)</span></label>
+                            <button type="button"
+                                    id="ai-suggest-btn"
+                                    class="btn btn-outline-primary btn-sm"
+                                    disabled>
+                                Suggest description &amp; category
+                            </button>
+                        </div>
                         <textarea id="description"
                                   name="description"
                                   rows="3"
                                   maxlength="2000"
                                   class="form-control"
                                   placeholder="Edition details, highlighting notes, or preferred campus meetup spot..."><?= e($form['description'] ?? '') ?></textarea>
+                        <div id="ai-suggest-note" class="form-text d-none"></div>
                         <div class="invalid-feedback"></div>
                     </div>
 

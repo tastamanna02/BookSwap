@@ -317,6 +317,100 @@ function setLoading(button, on) {
     });
 })();
 
+// (5c) AI listing suggestion button on book-form.php
+(function initAiListingSuggest() {
+    document.addEventListener('DOMContentLoaded', () => {
+        const aiBtn = document.getElementById('ai-suggest-btn');
+        const titleInput = document.getElementById('title');
+        const authorInput = document.getElementById('author');
+        const conditionSelect = document.getElementById('book_condition');
+        const categorySelect = document.getElementById('category_id');
+        const descInput = document.getElementById('description');
+        const aiNote = document.getElementById('ai-suggest-note');
+
+        if (!aiBtn || !titleInput || !authorInput || !descInput) {
+            return;
+        }
+
+        let isRequesting = false;
+
+        function syncAiButtonState() {
+            if (isRequesting) {
+                return;
+            }
+            const hasTitle = titleInput.value.trim() !== '';
+            const hasAuthor = authorInput.value.trim() !== '';
+            aiBtn.disabled = !(hasTitle && hasAuthor);
+        }
+
+        function setAiNote(message, isError = false) {
+            if (!aiNote) {
+                return;
+            }
+            if (!message) {
+                aiNote.textContent = '';
+                aiNote.classList.add('d-none');
+                return;
+            }
+            aiNote.textContent = message;
+            aiNote.className = isError ? 'form-text text-danger' : 'form-text text-muted';
+        }
+
+        syncAiButtonState();
+        titleInput.addEventListener('input', syncAiButtonState);
+        titleInput.addEventListener('change', syncAiButtonState);
+        authorInput.addEventListener('input', syncAiButtonState);
+        authorInput.addEventListener('change', syncAiButtonState);
+
+        aiBtn.addEventListener('click', async () => {
+            const title = titleInput.value.trim();
+            const author = authorInput.value.trim();
+            if (title === '' || author === '' || isRequesting) {
+                return;
+            }
+
+            isRequesting = true;
+            setAiNote('');
+            setLoading(aiBtn, true);
+
+            const result = await api('api/ai-listing.php', {
+                method: 'POST',
+                data: {
+                    title: title,
+                    author: author,
+                    condition: conditionSelect ? conditionSelect.value : 'good',
+                },
+            });
+
+            isRequesting = false;
+            setLoading(aiBtn, false);
+            syncAiButtonState();
+
+            if (result && result.ok) {
+                if (typeof result.description === 'string' && result.description !== '') {
+                    descInput.value = result.description;
+                    descInput.classList.remove('is-invalid');
+                }
+                if (categorySelect && result.category_id !== null && typeof result.category_id !== 'undefined') {
+                    const targetVal = String(result.category_id);
+                    const hasOption = Array.from(categorySelect.options).some((opt) => opt.value === targetVal);
+                    if (hasOption) {
+                        categorySelect.value = targetVal;
+                        categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                setAiNote('AI-generated, please check');
+            } else {
+                const errMsg = (result && result.message && result.message.includes('limit'))
+                    ? result.message
+                    : 'AI is unavailable, please fill it in manually.';
+                setAiNote(errMsg, true);
+                showAlert(errMsg, 'danger');
+            }
+        });
+    });
+})();
+
 // (6) Delegated click handler for [data-delete-book] buttons
 document.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-delete-book]');
