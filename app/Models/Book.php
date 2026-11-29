@@ -484,8 +484,8 @@ class Book
 
         if ($swapOnly) {
             $conditions[] = 'b.price IS NULL';
-        } elseif ($priceMax !== null && is_finite($priceMax) && $priceMax >= 0) {
-            $boundPriceMax = number_format(min(self::MAX_PRICE, $priceMax), 2, '.', '');
+        } elseif ($priceMax !== null && is_finite($priceMax) && $priceMax > 0 && $priceMax <= self::MAX_PRICE) {
+            $boundPriceMax = number_format($priceMax, 2, '.', '');
             $conditions[] = 'b.price IS NOT NULL AND b.price <= :price_max';
         }
 

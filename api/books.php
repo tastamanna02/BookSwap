@@ -26,8 +26,8 @@ if (isset($_GET['price_max']) && is_string($_GET['price_max'])) {
     $rawPriceMax = trim($_GET['price_max']);
     if ($rawPriceMax !== '' && is_numeric($rawPriceMax)) {
         $parsedMax = (float) $rawPriceMax;
-        if (is_finite($parsedMax) && $parsedMax >= 0) {
-            $priceMax = $parsedMax;
+        if (is_finite($parsedMax) && $parsedMax > 0 && $parsedMax <= 9999999.99) {
+            $priceMax = round($parsedMax, 2);
         }
     }
 }

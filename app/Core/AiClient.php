@@ -54,9 +54,31 @@ final class AiClient
     }
 
     /**
-     * Extract and decode a JSON object from model output, stripping Markdown code fences.
+     * Sanitize untrusted user text before placing it inside a JSON AI prompt.
      *
-     * Returns null when the text does not contain a valid JSON object.
+     * Strips ASCII control characters (\x00-\x1F, \x7F), collapses whitespace,
+     * trims, and caps length to $max characters.
+     */
+    public static function cleanForAi(string $s, int $max): string
+    {
+        $clean = trim($s);
+        if ($clean === '' || $max <= 0) {
+            return '';
+        }
+
+        $clean = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $clean) ?? $clean;
+        $clean = preg_replace('/\s+/u', ' ', $clean) ?? $clean;
+        $clean = trim($clean);
+
+        return mb_substr($clean, 0, $max, 'UTF-8');
+    }
+
+    /**
+     * Extract and decode a JSON object from model output.
+     *
+     * Tries the whole trimmed text, then ```json / ``` fenced blocks, then scans
+     * balanced {...} blocks (tracking depth and ignoring braces inside strings).
+     * Returns null if no valid JSON object is found.
      */
     public static function extractJson(string $text): ?array
     {
@@ -65,24 +87,74 @@ final class AiClient
             return null;
         }
 
-        // Strip leading/trailing ```json or ``` fences if present
-        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $clean, $matches) === 1) {
-            $clean = trim($matches[1]);
-        }
-
+        // 1. Whole trimmed text
         $decoded = self::decodeJsonObject($clean);
         if ($decoded !== null) {
             return $decoded;
         }
 
-        // Fallback: locate outermost {...} object when surrounded by prose
-        $start = strpos($clean, '{');
-        $end   = strrpos($clean, '}');
-        if ($start === false || $end === false || $end <= $start) {
-            return null;
+        // 2. Content inside ```json or ``` code fences
+        if (preg_match_all('/```(?:json)?\s*([\s\S]*?)\s*```/i', $clean, $allMatches) > 0) {
+            foreach ($allMatches[1] as $block) {
+                $decoded = self::decodeJsonObject($block);
+                if ($decoded !== null) {
+                    return $decoded;
+                }
+            }
         }
 
-        return self::decodeJsonObject(substr($clean, $start, $end - $start + 1));
+        // 3. Balanced {...} scan (ignoring braces inside double-quoted strings)
+        $len      = strlen($clean);
+        $depth    = 0;
+        $start    = null;
+        $inString = false;
+        $escaped  = false;
+
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $clean[$i];
+
+            if ($inString) {
+                if ($escaped) {
+                    $escaped = false;
+                    continue;
+                }
+                if ($ch === '\\') {
+                    $escaped = true;
+                    continue;
+                }
+                if ($ch === '"') {
+                    $inString = false;
+                }
+                continue;
+            }
+
+            if ($ch === '"') {
+                $inString = true;
+                continue;
+            }
+
+            if ($ch === '{') {
+                if ($depth === 0) {
+                    $start = $i;
+                }
+                $depth++;
+                continue;
+            }
+
+            if ($ch === '}' && $depth > 0) {
+                $depth--;
+                if ($depth === 0 && $start !== null) {
+                    $candidate = substr($clean, $start, $i - $start + 1);
+                    $decoded = self::decodeJsonObject($candidate);
+                    if ($decoded !== null) {
+                        return $decoded;
+                    }
+                    $start = null;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
