@@ -9,7 +9,8 @@ A student-to-student book exchange web application where students list textbooks
 ## Features
 
 - **Browse, search, and filter catalog (`index.php`):** Search available books by title or author (`300ms` debounced Fetch calls to `api/books.php`), filter across 8 default categories (`Textbook`, `Fiction`, `Non-fiction`, `Science & Tech`, `Literature`, `Self-help`, `Children`, `Other`), and browse paginated results (`8` books per page).
-- **Book listings and cover uploads (`book-form.php`, `my-books.php`, `book.php`):** Create, edit, and delete your available listings with condition tags (`new`, `good`, `fair`, `worn`). Optional cover images (up to `2 MB`) are checked server-side using `finfo` (`FILEINFO_MIME_TYPE`) and `getimagesize()` for real `JPG`, `PNG`, or `WebP` data and stored under random 24-hex filenames in `uploads/`.
+- **Book listings and cover uploads (`book-form.php`, `my-books.php`, `book.php`):** Create, edit, and delete your available listings with condition tags (`new`, `good`, `fair`, `worn`) and optional pricing (`fixed` or `bargaining` in Tk; price edits are locked while an offer is open). Optional cover images (up to `2 MB`) are checked server-side using `finfo` (`FILEINFO_MIME_TYPE`) and `getimagesize()` for real `JPG`, `PNG`, or `WebP` data and stored under random 24-hex filenames in `uploads/`.
+- **Buy with offers & negotiation chat (`book.php`, `offers.php`, `api/offer.php`, `api/offer-messages.php`):** Sellers can list optional prices (`fixed` or `bargaining`). Buyers can buy fixed-price books directly or send bargaining offers, negotiate via turn-based counter-offers (`last_offer_by`) and 5-second polled offer chat (`offer_messages`), share contact details once `accepted`, and complete handoff via dual confirmation (`books.status = 'sold'`, ownership transfer). Online payments remain out of scope (payment happens in person).
 - **Accounts, lockouts, and profile management (`signup.php`, `login.php`, `logout.php`, `profile.php`):** Passwords hashed via `password_hash()` / verified via `password_verify()`, session ID regeneration on login (`session_regenerate_id(true)`), HttpOnly + `SameSite=Lax` session cookies, temporary login lockout after `5` failed attempts (`15` minutes), CSRF checks on all forms and JSON `POST` requests, plus display-name and password updates.
 - **Transactional book swaps (`swaps.php`, `api/swap.php`):** Grouped swap views (**Incoming**, **Outgoing**, **Active**, **History**) with an incoming pending badge in the navbar, InnoDB `FOR UPDATE` row locking inside database transactions, automatic declining of competing pending offers when a swap is accepted, and ownership transfer only after both participants confirm.
 - **Admin dashboard (`admin.php`):** Protected server-side by `Auth::requireAdmin()`. Shows 7 platform counters (**Users**, **Books Listed**, **Available Books**, **Pending Swaps**, **Active Swaps**, **Completed Swaps**, **Completed This Week**), the 10 most recent books with delete moderation, and the registered users table.
@@ -163,6 +164,7 @@ BookSwap/
 ├── book-form.php               # Add / edit book listing with image upload
 ├── my-books.php                # Logged-in student's book inventory (Edit / Delete)
 ├── swaps.php                   # Incoming, outgoing, active, and historical swaps
+├── offers.php                  # Incoming, buyer, active, and historical purchase offers + chat
 ├── admin.php                   # Admin-only metrics, recent books moderation, and user list
 ├── profile.php                 # Account summary, display name edit, and password change
 ├── signup.php                  # Student registration
@@ -174,6 +176,8 @@ BookSwap/
 │   ├── ai-search.php           # POST - AI natural-language book search (rate-limited + cached)
 │   ├── books.php               # GET  - Public paginated book search/filter
 │   ├── book_delete.php         # POST - Owner/admin book deletion + image cleanup
+│   ├── offer.php               # POST - Unified offer endpoint: create/accept/decline/counter/cancel/confirm
+│   ├── offer-messages.php      # GET/POST - Negotiation chat messages for offer participants
 │   └── swap.php                # POST - Unified swap endpoint: request/accept/decline/cancel/confirm
 │
 ├── app/                        # Core PHP classes & models (direct HTTP blocked via .htaccess)
@@ -187,6 +191,7 @@ BookSwap/
 │   │   └── Database.php        # Final PDO singleton (exceptions, assoc fetch, native prepared statements)
 │   └── Models/
 │       ├── Book.php            # Book CRUD, finfo/getimagesize upload handler, LIKE search, stats, transactional delete
+│       ├── Offer.php           # Atomic offer create/respond state machine, FOR UPDATE locks, badge counts
 │       ├── Swap.php            # Atomic swap create/act state machine, FOR UPDATE locks, user lists & stats
 │       └── User.php            # User CRUD, password hashing/rehash, 5-attempt/15-min lockout tracking, stats
 │
@@ -197,6 +202,9 @@ BookSwap/
 │       ├── app.js              # Global helpers, form validation, Fetch wrapper, shared [data-delete-book] handler
 │       ├── browse.js           # Home search, debounce, card grid, and pagination
 │       ├── book.js             # Swap proposal submission on book.php
+│       ├── buy.js              # Fixed-price buy & bargaining offer submission on book.php
+│       ├── offers.js           # Offer tabs, confirm/counter modals, and clipboard Copy on offers.php
+│       ├── offer-chat.js       # 5-second polled negotiation chat offcanvas on offers.php
 │       └── swaps.js            # Swap action buttons, clipboard Copy, and reload alert flow on swaps.php
 │
 ├── config/
@@ -210,7 +218,7 @@ BookSwap/
 │
 ├── sql/
 │   ├── .htaccess               # Require all denied
-│   └── schema.sql              # Database creation script (4 tables + 8 seeded categories)
+│   └── schema.sql              # Database creation script (8 tables + 8 seeded categories)
 │
 └── uploads/
     ├── .htaccess               # Disables directory listing & denies PHP/script execution

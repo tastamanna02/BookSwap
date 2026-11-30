@@ -39,6 +39,7 @@ if ($isEdit) {
 }
 
 $categories = Book::categories();
+$priceLockedByOffer = $isEdit && Offer::bookHasOpenOffer((int) $bookId);
 
 $form = [
     'title'          => $existingBook['title'] ?? '',
@@ -85,6 +86,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $priceCheck = Book::validatePrice($rawPrice, $rawPriceType);
         if ($priceCheck['error'] !== null) {
             $errors[] = $priceCheck['error'];
+        } elseif ($priceLockedByOffer) {
+            $existingPrice = isset($existingBook['price']) && $existingBook['price'] !== null
+                ? number_format((float) $existingBook['price'], 2, '.', '')
+                : null;
+            $existingType = (string) ($existingBook['price_type'] ?? 'fixed');
+            if ($priceCheck['price'] !== $existingPrice || ($existingPrice !== null && $priceCheck['price_type'] !== $existingType)) {
+                $errors[] = 'Price and price type cannot be changed while this book has a pending or accepted offer.';
+            }
         }
         if (mb_strlen($form['description']) > 2000) {
             $errors[] = 'Description must be 2000 characters or fewer.';
@@ -229,12 +238,19 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                min="1"
                                step="0.01"
                                placeholder="Leave empty for swap only"
+                               <?= $priceLockedByOffer ? 'readonly data-locked="1"' : '' ?>
                                value="<?= e($form['price']) ?>">
+                        <?php if ($priceLockedByOffer): ?>
+                            <div class="form-text text-warning-emphasis">Price cannot be changed while an offer is pending or accepted.</div>
+                        <?php endif; ?>
                         <div class="invalid-feedback"></div>
                     </div>
 
                     <div class="col-md-6">
                         <span class="form-label d-block">Price type</span>
+                        <?php if ($priceLockedByOffer): ?>
+                            <input type="hidden" name="price_type" value="<?= e($form['price_type']) ?>">
+                        <?php endif; ?>
                         <div class="d-flex flex-wrap gap-2" role="group" aria-label="Price type" id="price-type-group">
                             <input type="radio"
                                    class="btn-check"
@@ -243,7 +259,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                    value="fixed"
                                    autocomplete="off"
                                    <?= $form['price_type'] !== 'bargaining' ? 'checked' : '' ?>
-                                   <?= $form['price'] === '' ? 'disabled' : '' ?>>
+                                   <?= ($form['price'] === '' || $priceLockedByOffer) ? 'disabled' : '' ?>>
                             <label class="btn btn-outline-primary flex-fill" for="price_type_fixed">Fixed price</label>
 
                             <input type="radio"
@@ -253,7 +269,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                    value="bargaining"
                                    autocomplete="off"
                                    <?= $form['price_type'] === 'bargaining' ? 'checked' : '' ?>
-                                   <?= $form['price'] === '' ? 'disabled' : '' ?>>
+                                   <?= ($form['price'] === '' || $priceLockedByOffer) ? 'disabled' : '' ?>>
                             <label class="btn btn-outline-primary flex-fill" for="price_type_bargaining">Bargaining price</label>
                         </div>
                         <div class="form-text">Fixed = the price is final. Bargaining = buyers can negotiate.</div>

@@ -427,6 +427,40 @@ final class Offer
     }
 
     /**
+     * Return true if the book has any 'pending' or 'accepted' offer.
+     */
+    public static function bookHasOpenOffer(int $bookId): bool
+    {
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare(
+            "SELECT 1
+             FROM offers
+             WHERE book_id = ? AND status IN ('pending', 'accepted')
+             LIMIT 1"
+        );
+        $stmt->execute([$bookId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Return true if the book is currently part of an 'accepted' offer.
+     */
+    public static function bookInActiveOffer(int $bookId): bool
+    {
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare(
+            "SELECT 1
+             FROM offers
+             WHERE book_id = ? AND status = 'accepted'
+             LIMIT 1"
+        );
+        $stmt->execute([$bookId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
      * Lock a single book row FOR UPDATE inside an open transaction.
      */
     private static function lockBook(PDO $pdo, int $bookId): ?array

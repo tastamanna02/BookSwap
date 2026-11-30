@@ -191,6 +191,15 @@ final class Swap
                     ':o2'      => $offBookId,
                 ]);
 
+                // Also decline any pending purchase offers on either reserved book
+                $declineOffers = $pdo->prepare(
+                    "UPDATE offers
+                     SET status = 'declined'
+                     WHERE status = 'pending'
+                       AND book_id IN (?, ?)"
+                );
+                $declineOffers->execute([$reqBookId, $offBookId]);
+
                 $message = 'Swap accepted! Both users must confirm once the books are exchanged.';
             } elseif ($action === 'cancel') {
                 if ($swap['status'] === 'pending') {

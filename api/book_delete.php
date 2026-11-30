@@ -32,11 +32,11 @@ if ((int) $book['owner_id'] !== (int) Auth::id() && !Auth::isAdmin()) {
     json_out(['ok' => false, 'message' => 'You do not have permission to delete this book.'], 403);
 }
 
-// Refuse deletion while the book is locked in an accepted swap
-if (Swap::bookInActiveSwap($bookId)) {
+// Refuse deletion while the book is locked in an accepted swap or offer
+if (Swap::bookInActiveSwap($bookId) || Offer::bookInActiveOffer($bookId)) {
     json_out([
         'ok'      => false,
-        'message' => 'This book is currently part of an accepted swap and cannot be deleted.',
+        'message' => 'This book is currently part of an accepted swap or offer and cannot be deleted.',
     ], 422);
 }
 

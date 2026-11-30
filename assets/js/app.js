@@ -293,7 +293,7 @@ function setLoading(button, on) {
     document.addEventListener('DOMContentLoaded', () => {
         const priceInput = document.getElementById('price');
         const typeRadios = document.querySelectorAll('input[name="price_type"]');
-        if (!priceInput || typeRadios.length === 0) {
+        if (!priceInput || typeRadios.length === 0 || priceInput.hasAttribute('data-locked')) {
             return;
         }
 

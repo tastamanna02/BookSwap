@@ -214,6 +214,13 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
                         Cancel
                     </button>
                 <?php endif; ?>
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        data-offer-chat="<?= e((string) $offerId) ?>"
+                        data-offer-title="<?= e((string) $offer['book_title']) ?>"
+                        data-offer-with="<?= e($otherName) ?>">
+                    Messages
+                </button>
             </div>
         </div>
     </div>
@@ -222,7 +229,7 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
 };
 
 $title = 'My Offers';
-$pageScript = 'assets/js/offers.js';
+$pageScripts = ['assets/js/offers.js', 'assets/js/offer-chat.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -381,6 +388,37 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
             </form>
         </div>
+    </div>
+</div>
+
+<!-- Offer Negotiation Chat Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offerChatOffcanvas" aria-labelledby="offerChatTitle">
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h2 class="offcanvas-title h5 mb-0" id="offerChatTitle">Offer Messages</h2>
+            <div class="small text-muted" id="offerChatSubtitle"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-3">
+        <div id="offerChatError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+        <div id="offerChatReadOnly" class="alert alert-secondary small py-2 d-none">
+            This offer is closed and read-only.
+        </div>
+        <div id="offerChatMessages" class="flex-grow-1 overflow-auto pe-1 mb-3" style="min-height: 200px;"></div>
+        <form id="offerChatForm" class="border-top pt-3" novalidate>
+            <div class="mb-2">
+                <label for="offerChatInput" class="visually-hidden">Message</label>
+                <textarea id="offerChatInput"
+                          class="form-control form-control-sm"
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Write a message... (Enter to send, Shift+Enter for new line)"></textarea>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" id="offerChatSendBtn" class="btn btn-primary btn-sm">Send</button>
+            </div>
+        </form>
     </div>
 </div>
 
