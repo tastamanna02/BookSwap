@@ -1,9 +1,10 @@
 <?php
 /**
- * Single Book Details & Swap Request Page (book.php?id=)
+ * Single Book Details, Buy/Offer & Swap Request Page (book.php?id=)
  *
  * Shows 404 if missing. Displays cover/placeholder, title, author, category,
- * condition, description, owner name, and listing date, plus role-aware actions.
+ * condition, price, description, owner name, and listing date, plus separate
+ * Buy (fixed or bargaining offer) and Swap cards.
  */
 
 declare(strict_types=1);
@@ -22,14 +23,21 @@ if ($book === null) {
 
 $currentUserId = Auth::id();
 $isOwner = ($currentUserId !== null && (int) $book['owner_id'] === $currentUserId);
-$myAvailableBooks = ($currentUserId !== null && !$isOwner && $book['status'] === 'available')
+$isAvailable = ($book['status'] === 'available');
+$formattedPrice = Book::formatPrice($book['price'] ?? null);
+
+$openOfferId = ($currentUserId !== null && !$isOwner && $isAvailable && $formattedPrice !== null)
+    ? Offer::openOfferIdForBuyer($currentUserId, $bookId)
+    : null;
+
+$myAvailableBooks = ($currentUserId !== null && !$isOwner && $isAvailable)
     ? Book::byOwner($currentUserId, true)
     : [];
 
 $listedDate = date('M j, Y', strtotime((string) $book['created_at']));
 
 $title = $book['title'];
-$pageScript = 'assets/js/book.js';
+$pageScripts = ['assets/js/book.js', 'assets/js/buy.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -62,15 +70,22 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 <span class="badge bg-info text-dark">
                     <?= e(Book::CONDITIONS[$book['book_condition']] ?? ucfirst($book['book_condition'])) ?>
                 </span>
-                <span class="badge <?= e($book['status'] === 'available' ? 'bg-success' : 'bg-warning text-dark') ?>">
-                    <?= e($book['status'] === 'available' ? 'Available' : 'In a swap') ?>
+                <?php
+                $statusLabel = $book['status'] === 'available'
+                    ? 'Available'
+                    : ($book['status'] === 'sold' ? 'Sold' : 'Reserved');
+                $statusClass = $book['status'] === 'available'
+                    ? 'bg-success'
+                    : ($book['status'] === 'sold' ? 'bg-secondary' : 'bg-warning text-dark');
+                ?>
+                <span class="badge <?= e($statusClass) ?>">
+                    <?= e($statusLabel) ?>
                 </span>
             </div>
 
             <h1 class="h3 fw-bold text-primary mb-1"><?= e($book['title']) ?></h1>
             <p class="text-muted mb-2">by <?= e($book['author']) ?></p>
 
-            <?php $formattedPrice = Book::formatPrice($book['price'] ?? null); ?>
             <div class="mb-3">
                 <?php if ($formattedPrice !== null): ?>
                     <?php [$priceLabel, $priceBadgeClass] = Book::priceBadge($book['price_type'] ?? 'fixed'); ?>
@@ -81,7 +96,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                         </span>
                     </div>
                     <?php if (($book['price_type'] ?? 'fixed') === 'bargaining'): ?>
-                        <div class="small text-muted mt-1">Price is negotiable, message the owner</div>
+                        <div class="small text-muted mt-1">Price is negotiable, send an offer to the seller</div>
                     <?php endif; ?>
                 <?php else: ?>
                     <span class="badge fs-6 bg-secondary">Swap only</span>
@@ -101,53 +116,117 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm p-4">
-            <h2 class="h5 fw-bold mb-3">Swap Options</h2>
-
-            <?php if ($isOwner): ?>
+        <?php if ($isOwner): ?>
+            <div class="card border-0 shadow-sm p-4">
                 <p class="text-muted mb-3">This is your own listing.</p>
-                <div class="d-flex flex-wrap gap-2">
+                <div>
                     <a href="<?= e(url('book-form.php?id=' . (int) $book['id'])) ?>" class="btn btn-primary btn-sm">Edit Book</a>
-                    <a href="<?= e(url('my-books.php')) ?>" class="btn btn-outline-secondary btn-sm">My Books</a>
                 </div>
+            </div>
 
-            <?php elseif ($currentUserId === null): ?>
-                <p class="text-muted mb-3">
-                    Please <a href="<?= e(url('login.php')) ?>">log in to request a swap</a> for this book.
-                </p>
-                <a href="<?= e(url('login.php')) ?>" class="btn btn-primary btn-sm">Log In</a>
-
-            <?php elseif ($book['status'] !== 'available'): ?>
-                <div class="alert alert-warning mb-0">
-                    This book is currently reserved in an active swap and cannot accept new requests.
+        <?php elseif ($currentUserId === null): ?>
+            <div class="card border-0 shadow-sm p-4">
+                <p class="text-muted mb-3">Log in to buy or swap this book.</p>
+                <div>
+                    <a href="<?= e(url('login.php')) ?>" class="btn btn-primary btn-sm">Log In</a>
                 </div>
+            </div>
 
-            <?php elseif (empty($myAvailableBooks)): ?>
-                <p class="text-muted mb-3">
-                    You need at least one available book of your own to offer in exchange.
-                </p>
-                <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary btn-sm">+ List a Book</a>
+        <?php elseif (!$isAvailable): ?>
+            <div class="alert alert-info mb-0" role="alert">
+                This book is <?= e($book['status'] === 'sold' ? 'sold' : 'reserved') ?>.
+            </div>
 
-            <?php else: ?>
-                <div id="swap-form-alert" class="d-none" role="alert"></div>
+        <?php else: ?>
+            <?php if ($formattedPrice !== null): ?>
+                <div class="card border-0 shadow-sm p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3">Buy This Book</h2>
 
-                <form id="swap-form" data-book-id="<?= e((string) $book['id']) ?>" novalidate>
-                    <div class="mb-3">
-                        <label for="offered_book_id" class="form-label">Select One of Your Available Books to Offer</label>
-                        <select id="offered_book_id" name="offered_book_id" class="form-select" required>
-                            <option value="">-- Choose your book --</option>
-                            <?php foreach ($myAvailableBooks as $myBook): ?>
-                                <option value="<?= e((string) $myBook['id']) ?>">
-                                    <?= e($myBook['title'] . ' by ' . $myBook['author'] . ' (' . (Book::CONDITIONS[$myBook['book_condition']] ?? ucfirst($myBook['book_condition'])) . ')') ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                    <?php if ($openOfferId !== null): ?>
+                        <p class="text-muted mb-3">You already have an open offer for this book.</p>
+                        <div>
+                            <a href="<?= e(url('offers.php#offer-' . $openOfferId)) ?>" class="btn btn-outline-primary btn-sm">View your offer</a>
+                        </div>
+                    <?php else: ?>
+                        <div id="buy-form-alert" class="d-none mb-3" role="alert"></div>
 
-                    <button type="submit" id="swap-submit-btn" class="btn btn-primary">Send Swap Request</button>
-                </form>
+                        <form id="buy-form"
+                              data-book-id="<?= e((string) $book['id']) ?>"
+                              data-price-type="<?= e((string) ($book['price_type'] ?? 'fixed')) ?>"
+                              data-asking-price="<?= e((string) $book['price']) ?>"
+                              data-asking-label="<?= e($formattedPrice) ?>"
+                              novalidate>
+                            <?php if (($book['price_type'] ?? 'fixed') === 'fixed'): ?>
+                                <p class="text-muted small mb-3">
+                                    Fixed price listing. Send a purchase request at the asking price and confirm after meetup.
+                                </p>
+                                <button type="submit" id="buy-submit-btn" class="btn btn-primary">
+                                    Buy now for Tk <?= e($formattedPrice) ?>
+                                </button>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label for="offer-amount" class="form-label">Your offer (Tk)</label>
+                                    <input type="number"
+                                           id="offer-amount"
+                                           name="amount"
+                                           class="form-control"
+                                           min="1"
+                                           max="<?= e((string) $book['price']) ?>"
+                                           step="0.01"
+                                           required
+                                           placeholder="Enter amount up to Tk <?= e($formattedPrice) ?>">
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <label for="offer-message" class="form-label mb-1">Message <span class="text-muted small">(optional)</span></label>
+                                        <small id="offer-message-count" class="text-muted">0 / 500</small>
+                                    </div>
+                                    <textarea id="offer-message"
+                                              name="message"
+                                              class="form-control"
+                                              rows="2"
+                                              maxlength="500"
+                                              placeholder="Suggested meetup time or question for the seller..."></textarea>
+                                </div>
+                                <div class="form-text mb-3">The seller can accept, decline or counter your offer.</div>
+                                <button type="submit" id="buy-submit-btn" class="btn btn-primary">Send offer</button>
+                            <?php endif; ?>
+                        </form>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
-        </div>
+
+            <div class="card border-0 shadow-sm p-4">
+                <h2 class="h5 fw-bold mb-3">Swap Options</h2>
+
+                <?php if (empty($myAvailableBooks)): ?>
+                    <p class="text-muted mb-3">
+                        You need at least one available book of your own to offer in exchange.
+                    </p>
+                    <div>
+                        <a href="<?= e(url('book-form.php')) ?>" class="btn btn-outline-primary btn-sm">+ List a Book</a>
+                    </div>
+                <?php else: ?>
+                    <div id="swap-form-alert" class="d-none mb-3" role="alert"></div>
+
+                    <form id="swap-form" data-book-id="<?= e((string) $book['id']) ?>" novalidate>
+                        <div class="mb-3">
+                            <label for="offered_book_id" class="form-label">Select One of Your Available Books to Offer</label>
+                            <select id="offered_book_id" name="offered_book_id" class="form-select" required>
+                                <option value="">-- Choose your book --</option>
+                                <?php foreach ($myAvailableBooks as $myBook): ?>
+                                    <option value="<?= e((string) $myBook['id']) ?>">
+                                        <?= e($myBook['title'] . ' by ' . $myBook['author'] . ' (' . (Book::CONDITIONS[$myBook['book_condition']] ?? ucfirst($myBook['book_condition'])) . ')') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <button type="submit" id="swap-submit-btn" class="btn btn-primary">Send Swap Request</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 

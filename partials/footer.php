@@ -23,5 +23,12 @@ declare(strict_types=1);
 <?php if (isset($pageScript) && is_string($pageScript) && $pageScript !== ''): ?>
     <script src="<?= e(url($pageScript)) ?>"></script>
 <?php endif; ?>
+<?php if (isset($pageScripts) && is_array($pageScripts)): ?>
+    <?php foreach ($pageScripts as $scriptPath): ?>
+        <?php if (is_string($scriptPath) && $scriptPath !== ''): ?>
+            <script src="<?= e(url($scriptPath)) ?>"></script>
+        <?php endif; ?>
+    <?php endforeach; ?>
+<?php endif; ?>
 </body>
 </html>

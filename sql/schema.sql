@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS books (
     book_condition ENUM('new', 'good', 'fair', 'worn') NOT NULL DEFAULT 'good',
     description TEXT NULL,
     image VARCHAR(255) NULL DEFAULT NULL,
-    status ENUM('available', 'reserved') NOT NULL DEFAULT 'available',
+    status ENUM('available', 'reserved', 'sold') NOT NULL DEFAULT 'available',
     price DECIMAL(10,2) NULL DEFAULT NULL,
     price_type ENUM('fixed', 'bargaining') NOT NULL DEFAULT 'fixed',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -128,4 +128,56 @@ CREATE TABLE IF NOT EXISTS ai_cache (
     cache_key CHAR(64) PRIMARY KEY,
     filters_json TEXT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 8. offers: tracks cash/bargain purchase offers, counters, and dual confirm
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS offers (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    book_id INT UNSIGNED NOT NULL,
+    buyer_id INT UNSIGNED NOT NULL,
+    seller_id INT UNSIGNED NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    last_offer_by ENUM('buyer', 'seller') NOT NULL,
+    status ENUM('pending', 'accepted', 'declined', 'cancelled', 'completed') NOT NULL DEFAULT 'pending',
+    buyer_confirmed TINYINT(1) NOT NULL DEFAULT 0,
+    seller_confirmed TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    completed_at DATETIME NULL DEFAULT NULL,
+
+    INDEX idx_offers_book_status (book_id, status),
+    INDEX idx_offers_buyer (buyer_id),
+    INDEX idx_offers_seller (seller_id),
+
+    CONSTRAINT fk_offers_book
+        FOREIGN KEY (book_id) REFERENCES books(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_offers_buyer
+        FOREIGN KEY (buyer_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_offers_seller
+        FOREIGN KEY (seller_id) REFERENCES users(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 9. offer_messages: negotiation notes tied to an offer thread
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS offer_messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    offer_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED NOT NULL,
+    body VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_offer_messages_offer_id (offer_id, id),
+
+    CONSTRAINT fk_offer_messages_offer
+        FOREIGN KEY (offer_id) REFERENCES offers(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_offer_messages_sender
+        FOREIGN KEY (sender_id) REFERENCES users(id)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

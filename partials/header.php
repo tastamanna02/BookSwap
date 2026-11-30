@@ -16,6 +16,7 @@ $fullTitle = isset($title) && is_string($title) && $title !== ''
     ? $title . ' - BookSwap'
     : 'BookSwap - Student Book Exchange';
 $pendingIncoming = $currentUser !== null ? Swap::pendingIncoming((int) $currentUser['id']) : 0;
+$awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentUser['id']) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,6 +69,17 @@ $pendingIncoming = $currentUser !== null ? Swap::pendingIncoming((int) $currentU
                             <span id="nav-pending-badge"
                                   class="badge rounded-pill bg-danger ms-1<?= e($pendingIncoming > 0 ? '' : ' d-none') ?>">
                                 <?= e((string) $pendingIncoming) ?>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link<?= e($currentPage === 'offers.php' ? ' active fw-semibold' : '') ?>"
+                           aria-current="<?= e($currentPage === 'offers.php' ? 'page' : 'false') ?>"
+                           href="<?= e(url('offers.php')) ?>">
+                            Offers
+                            <span id="nav-offers-badge"
+                                  class="badge rounded-pill bg-danger ms-1<?= e($awaitingOffers > 0 ? '' : ' d-none') ?>">
+                                <?= e((string) $awaitingOffers) ?>
                             </span>
                         </a>
                     </li>
