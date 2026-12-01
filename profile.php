@@ -150,7 +150,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 <?= Csrf::field() ?>
 
                 <div class="mb-3">
-                    <label for="name" class="form-label">Full Name</label>
+                    <label for="name" class="form-label">Full Name <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="text"
                            id="name"
                            name="name"

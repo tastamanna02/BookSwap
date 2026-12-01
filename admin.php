@@ -85,7 +85,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 <div class="card border-0 shadow-sm p-3 p-md-4 mb-4">
     <h2 class="h5 fw-bold mb-3">10 Most Recent Books</h2>
     <div class="table-responsive">
-        <table class="table table-hover align-middle small mb-0">
+        <table class="table table-striped table-hover align-middle small mb-0">
             <thead class="table-light">
                 <tr>
                     <th class="d-none d-md-table-cell">ID</th>
@@ -141,7 +141,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 <div class="card border-0 shadow-sm p-3 p-md-4">
     <h2 class="h5 fw-bold mb-3">All Users</h2>
     <div class="table-responsive">
-        <table class="table table-hover align-middle small mb-0">
+        <table class="table table-striped table-hover align-middle small mb-0">
             <thead class="table-light">
                 <tr>
                     <th>Name</th>
@@ -182,7 +182,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 <div class="card border-0 shadow-sm p-3 p-md-4 mt-4">
     <h2 class="h5 fw-bold mb-3">All Reviews</h2>
     <div class="table-responsive">
-        <table class="table table-hover align-middle small mb-0">
+        <table class="table table-striped table-hover align-middle small mb-0">
             <thead class="table-light">
                 <tr>
                     <th>Reviewer</th>

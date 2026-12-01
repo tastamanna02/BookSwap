@@ -90,7 +90,7 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId, $
 
     ob_start();
     ?>
-    <div id="offer-<?= e((string) $offerId) ?>" class="card border-0 shadow-sm mb-3">
+    <div id="offer-<?= e((string) $offerId) ?>" class="card border-0 shadow-sm mb-3 timeline-card">
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div>

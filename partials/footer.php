@@ -10,6 +10,8 @@ declare(strict_types=1);
 ?>
 </main>
 
+<div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;" aria-live="polite" aria-atomic="true"></div>
+
 <footer class="bg-white border-top py-3 mt-auto">
     <div class="container text-center text-muted">
         <small>BookSwap &mdash; Student-to-Student Book Exchange &bull; No Money Involved</small>

@@ -18,6 +18,18 @@
     const countEl = document.getElementById('offer-message-count');
     const submitBtn = document.getElementById('buy-submit-btn');
     const alertBox = document.getElementById('buy-form-alert');
+    const toggleOfferBtn = document.getElementById('toggle-offer-btn');
+    const bargainPanel = document.getElementById('bargain-offer-panel');
+
+    if (toggleOfferBtn && bargainPanel) {
+        toggleOfferBtn.addEventListener('click', function () {
+            bargainPanel.classList.remove('d-none');
+            toggleOfferBtn.classList.add('d-none');
+            if (amountInput) {
+                amountInput.focus();
+            }
+        });
+    }
 
     if (messageInput && countEl) {
         const updateCounter = function () {

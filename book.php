@@ -186,32 +186,40 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                     Buy now for Tk <?= e($formattedPrice) ?>
                                 </button>
                             <?php else: ?>
-                                <div class="mb-3">
-                                    <label for="offer-amount" class="form-label">Your offer (Tk)</label>
-                                    <input type="number"
-                                           id="offer-amount"
-                                           name="amount"
-                                           class="form-control"
-                                           min="1"
-                                           max="<?= e((string) $book['price']) ?>"
-                                           step="0.01"
-                                           required
-                                           placeholder="Enter amount up to Tk <?= e($formattedPrice) ?>">
-                                </div>
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <label for="offer-message" class="form-label mb-1">Message <span class="text-muted small">(optional)</span></label>
-                                        <small id="offer-message-count" class="text-muted">0 / 500</small>
+                                <p class="text-muted small mb-3">
+                                    This seller accepts offers up to Tk <?= e($formattedPrice) ?>.
+                                </p>
+                                <button type="button" id="toggle-offer-btn" class="btn btn-primary mb-3">
+                                    Make an offer
+                                </button>
+                                <div id="bargain-offer-panel" class="d-none border-top pt-3">
+                                    <div class="mb-3">
+                                        <label for="offer-amount" class="form-label">Your offer (Tk) <span class="text-danger" aria-hidden="true">*</span></label>
+                                        <input type="number"
+                                               id="offer-amount"
+                                               name="amount"
+                                               class="form-control"
+                                               min="1"
+                                               max="<?= e((string) $book['price']) ?>"
+                                               step="0.01"
+                                               required
+                                               placeholder="Enter amount up to Tk <?= e($formattedPrice) ?>">
                                     </div>
-                                    <textarea id="offer-message"
-                                              name="message"
-                                              class="form-control"
-                                              rows="2"
-                                              maxlength="500"
-                                              placeholder="Suggested meetup time or question for the seller..."></textarea>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label for="offer-message" class="form-label mb-1">Message <span class="text-muted small">(optional)</span></label>
+                                            <small id="offer-message-count" class="text-muted">0 / 500</small>
+                                        </div>
+                                        <textarea id="offer-message"
+                                                  name="message"
+                                                  class="form-control"
+                                                  rows="2"
+                                                  maxlength="500"
+                                                  placeholder="Suggested meetup time or question for the seller..."></textarea>
+                                    </div>
+                                    <div class="form-text mb-3">The seller can accept, decline or counter your offer.</div>
+                                    <button type="submit" id="buy-submit-btn" class="btn btn-primary">Send offer</button>
                                 </div>
-                                <div class="form-text mb-3">The seller can accept, decline or counter your offer.</div>
-                                <button type="submit" id="buy-submit-btn" class="btn btn-primary">Send offer</button>
                             <?php endif; ?>
                         </form>
                     <?php endif; ?>
@@ -219,7 +227,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             <?php endif; ?>
 
             <div class="card border-0 shadow-sm p-4">
-                <h2 class="h5 fw-bold mb-3">Swap Options</h2>
+                <h2 class="h5 fw-bold mb-3"><?= $formattedPrice !== null ? 'Propose a swap instead' : 'Swap Options' ?></h2>
 
                 <?php if (empty($myAvailableBooks)): ?>
                     <?php if (Auth::isSeller()): ?>

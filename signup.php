@@ -91,7 +91,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 <?= Csrf::field() ?>
 
                 <div class="mb-3">
-                    <label for="name" class="form-label">Full Name</label>
+                    <label for="name" class="form-label">Full Name <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="text"
                            id="name"
                            name="name"
@@ -135,7 +135,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
 
                 <div class="mb-3">
-                    <label for="email" class="form-label">Email Address</label>
+                    <label for="email" class="form-label">Email Address <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="email"
                            id="email"
                            name="email"
@@ -147,7 +147,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
 
                 <div class="mb-3">
-                    <label for="password" class="form-label">Password</label>
+                    <label for="password" class="form-label">Password <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="password"
                            id="password"
                            name="password"
@@ -159,7 +159,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
 
                 <div class="mb-4">
-                    <label for="confirm_password" class="form-label">Confirm Password</label>
+                    <label for="confirm_password" class="form-label">Confirm Password <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="password"
                            id="confirm_password"
                            name="confirm_password"

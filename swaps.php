@@ -70,7 +70,7 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId, $my
 
     ob_start();
     ?>
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card border-0 shadow-sm mb-3 timeline-card">
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <h3 class="h6 fw-bold mb-0">

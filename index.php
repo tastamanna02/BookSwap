@@ -72,7 +72,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     <div id="ai-chips" class="d-flex flex-wrap gap-2 mt-2 d-none" aria-live="polite"></div>
 </section>
 
-<form id="search-form" method="GET" action="<?= e(url('index.php')) ?>" class="card border-0 shadow-sm p-3 mb-4">
+<form id="search-form" method="GET" action="<?= e(url('index.php')) ?>" class="card border-0 shadow-sm p-3 mb-4 browse-filter-bar">
     <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4">
             <label for="q" class="form-label small fw-semibold mb-1">Search Title or Author</label>

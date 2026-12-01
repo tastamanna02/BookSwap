@@ -65,7 +65,7 @@
             const isBargaining = book.price_type === 'bargaining';
             const typeBadge = document.createElement('span');
             typeBadge.className = isBargaining ? 'badge bg-warning text-dark' : 'badge bg-success';
-            typeBadge.textContent = isBargaining ? 'Negotiable' : 'Fixed';
+            typeBadge.textContent = isBargaining ? 'Negotiable' : 'Buy now';
             wrap.appendChild(typeBadge);
         } else {
             const swapBadge = document.createElement('span');
@@ -162,11 +162,50 @@
             const col = document.createElement('div');
             col.className = 'col-12';
             const box = document.createElement('div');
-            box.className = 'card border-0 shadow-sm p-4 text-center text-muted';
+            box.className = 'card border-0 shadow-sm p-5 text-center text-muted';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'mb-2 text-primary';
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '36');
+            svg.setAttribute('height', '36');
+            svg.setAttribute('viewBox', '0 0 16 16');
+            svg.setAttribute('fill', 'currentColor');
+            svg.setAttribute('aria-hidden', 'true');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', 'M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z');
+            svg.appendChild(path);
+            iconWrap.appendChild(svg);
+            box.appendChild(iconWrap);
+
             const msg = document.createElement('p');
-            msg.className = 'mb-0 fw-semibold';
+            msg.className = 'mb-2 fw-semibold text-dark';
             msg.textContent = 'No books match your search';
             box.appendChild(msg);
+
+            const sub = document.createElement('p');
+            sub.className = 'small mb-3';
+            sub.textContent = 'Try adjusting your keywords, price limit, or category.';
+            box.appendChild(sub);
+
+            const clearBtnWrap = document.createElement('div');
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'btn btn-outline-primary btn-sm';
+            clearBtn.textContent = 'Clear filters';
+            clearBtn.addEventListener('click', function () {
+                if (qInput) qInput.value = '';
+                if (categorySelect) categorySelect.value = '0';
+                if (priceMaxInput) priceMaxInput.value = '';
+                if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
+                if (aiQueryInput) aiQueryInput.value = '';
+                syncPriceMaxDisabled();
+                clearAiChips();
+                loadBooks(1, false);
+            });
+            clearBtnWrap.appendChild(clearBtn);
+            box.appendChild(clearBtnWrap);
+
             col.appendChild(box);
             gridEl.appendChild(col);
             return;
@@ -256,6 +295,7 @@
         if (countEl) {
             countEl.textContent = 'Loading books...';
         }
+        renderSkeleton(4);
 
         const params = new URLSearchParams();
         const qVal = qInput ? qInput.value.trim() : '';

@@ -183,7 +183,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label for="title" class="form-label">Book Title</label>
+                        <label for="title" class="form-label">Book Title <span class="text-danger" aria-hidden="true">*</span></label>
                         <input type="text"
                                id="title"
                                name="title"
@@ -195,7 +195,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     </div>
 
                     <div class="col-md-6">
-                        <label for="author" class="form-label">Author</label>
+                        <label for="author" class="form-label">Author <span class="text-danger" aria-hidden="true">*</span></label>
                         <input type="text"
                                id="author"
                                name="author"
@@ -207,7 +207,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     </div>
 
                     <div class="col-md-6">
-                        <label for="category_id" class="form-label">Category</label>
+                        <label for="category_id" class="form-label">Category <span class="text-danger" aria-hidden="true">*</span></label>
                         <select id="category_id" name="category_id" class="form-select" required>
                             <option value="">Choose...</option>
                             <?php foreach ($categories as $cat): ?>
@@ -221,7 +221,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     </div>
 
                     <div class="col-md-6">
-                        <label for="book_condition" class="form-label">Condition</label>
+                        <label for="book_condition" class="form-label">Condition <span class="text-danger" aria-hidden="true">*</span></label>
                         <select id="book_condition" name="book_condition" class="form-select" required>
                             <?php foreach (Book::CONDITIONS as $condValue => $condLabel): ?>
                                 <option value="<?= e($condValue) ?>" <?= $form['book_condition'] === $condValue ? 'selected' : '' ?>>

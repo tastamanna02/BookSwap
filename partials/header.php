@@ -27,6 +27,18 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
     <meta name="csrf" content="<?= e(Csrf::token()) ?>">
     <meta name="base-url" content="<?= e(BASE_URL) ?>">
     <title><?= e($fullTitle) ?></title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('bookswap_theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-bs-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
@@ -96,6 +108,14 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
             </ul>
 
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                <li class="nav-item">
+                    <button type="button"
+                            id="theme-toggle"
+                            class="btn btn-outline-light btn-sm"
+                            aria-label="Toggle color theme">
+                        Theme
+                    </button>
+                </li>
                 <?php if ($currentUser !== null): ?>
                     <li class="nav-item">
                         <a class="nav-link<?= e($currentPage === 'profile.php' ? ' active fw-semibold' : '') ?>"

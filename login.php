@@ -69,7 +69,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 <?= Csrf::field() ?>
 
                 <div class="mb-3">
-                    <label for="email" class="form-label">Email Address</label>
+                    <label for="email" class="form-label">Email Address <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="email"
                            id="email"
                            name="email"
@@ -80,7 +80,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
 
                 <div class="mb-4">
-                    <label for="password" class="form-label">Password</label>
+                    <label for="password" class="form-label">Password <span class="text-danger" aria-hidden="true">*</span></label>
                     <input type="password"
                            id="password"
                            name="password"

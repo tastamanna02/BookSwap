@@ -53,8 +53,49 @@ async function api(url, { method = 'GET', data = null } = {}) {
     }
 }
 
-// (3) Safely build a dismissible Bootstrap alert inside #alerts using textContent
+// (3) Reusable non-blocking Toast/Snackbar + #alerts banner (textContent only)
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) {
+        return;
+    }
+
+    const safeType = ['success', 'danger', 'warning', 'info'].includes(type) ? type : 'info';
+    const toastEl = document.createElement('div');
+    toastEl.className = `toast align-items-center text-bg-${safeType} border-0`;
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    toastEl.setAttribute('aria-atomic', 'true');
+
+    const row = document.createElement('div');
+    row.className = 'd-flex';
+
+    const body = document.createElement('div');
+    body.className = 'toast-body';
+    body.textContent = String(message || 'Something went wrong, try again.');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
+    closeBtn.setAttribute('data-bs-dismiss', 'toast');
+    closeBtn.setAttribute('aria-label', 'Close');
+
+    row.appendChild(body);
+    row.appendChild(closeBtn);
+    toastEl.appendChild(row);
+    container.appendChild(toastEl);
+
+    if (window.bootstrap && window.bootstrap.Toast) {
+        const instance = window.bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+        toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        instance.show();
+    } else {
+        setTimeout(() => toastEl.remove(), 3500);
+    }
+}
+
 function showAlert(message, type = 'info') {
+    showToast(message, type);
     const container = document.getElementById('alerts');
     if (!container) {
         return;
@@ -478,6 +519,7 @@ document.addEventListener('click', async (event) => {
 // Compatibility helpers used by page-specific scripts (book.js, browse.js, swaps.js)
 window.BookSwap = {
     apiUrl: buildUrl,
+    showToast: showToast,
     fetchJson: function (path, options) {
         const opts = options || {};
         return api(path, {
@@ -536,3 +578,33 @@ window.BookSwap = {
         }
     },
 };
+
+// (7) Light/dark theme toggle respecting prefers-color-scheme
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (!toggleBtn) {
+        return;
+    }
+
+    function currentTheme() {
+        const explicit = document.documentElement.getAttribute('data-bs-theme');
+        if (explicit === 'dark' || explicit === 'light') {
+            return explicit;
+        }
+        return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+
+    function syncLabel() {
+        toggleBtn.textContent = currentTheme() === 'dark' ? 'Light' : 'Dark';
+    }
+
+    syncLabel();
+    toggleBtn.addEventListener('click', () => {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', next);
+        try {
+            window.localStorage.setItem('bookswap_theme', next);
+        } catch (e) {}
+        syncLabel();
+    });
+});
