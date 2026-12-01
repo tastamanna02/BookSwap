@@ -1,0 +1,124 @@
+// BookSwap Database Schema (DBML for dbdiagram.io)
+// Generated from sql/schema.sql (9 tables)
+
+Table users {
+  id int [pk, increment]
+  name varchar(100) [not null]
+  email varchar(150) [not null, unique]
+  phone varchar(20)
+  password_hash varchar(255) [not null]
+  role enum('user', 'admin') [not null, default: 'user']
+  failed_attempts tinyint [not null, default: 0]
+  locked_until datetime
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table categories {
+  id int [pk, increment]
+  name varchar(80) [not null, unique]
+}
+
+Table books {
+  id int [pk, increment]
+  owner_id int [not null, ref: > users.id]
+  category_id int [ref: > categories.id]
+  title varchar(200) [not null]
+  author varchar(150) [not null]
+  book_condition enum('new', 'good', 'fair', 'worn') [not null, default: 'good']
+  description text
+  image varchar(255)
+  status enum('available', 'reserved', 'sold', 'unlisted') [not null, default: 'available']
+  price decimal(10,2)
+  price_type enum('fixed', 'bargaining') [not null, default: 'fixed']
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    status [name: 'idx_books_status']
+    title [name: 'idx_books_title']
+    author [name: 'idx_books_author']
+  }
+}
+
+Table swap_requests {
+  id int [pk, increment]
+  requester_id int [not null, ref: > users.id]
+  owner_id int [not null, ref: > users.id]
+  requested_book_id int [not null, ref: > books.id]
+  offered_book_id int [not null, ref: > books.id]
+  status enum('pending', 'accepted', 'declined', 'cancelled', 'completed') [not null, default: 'pending']
+  requester_confirmed tinyint(1) [not null, default: 0]
+  owner_confirmed tinyint(1) [not null, default: 0]
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  completed_at datetime
+}
+
+Table ai_usage {
+  scope varchar(20) [not null]
+  subject varchar(64) [not null]
+  window_start datetime [not null]
+  count int [not null, default: 1]
+
+  Indexes {
+    (scope, subject, window_start) [pk]
+    window_start [name: 'idx_ai_usage_window']
+  }
+}
+
+Table ai_cache {
+  cache_key char(64) [pk]
+  filters_json text [not null]
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table offers {
+  id int [pk, increment]
+  book_id int [not null, ref: > books.id]
+  buyer_id int [not null, ref: > users.id]
+  seller_id int [not null, ref: > users.id]
+  amount decimal(10,2) [not null]
+  buyer_last_offer decimal(10,2)
+  seller_last_offer decimal(10,2)
+  last_offer_by enum('buyer', 'seller') [not null]
+  counter_count tinyint [not null, default: 0]
+  status enum('pending', 'accepted', 'declined', 'cancelled', 'completed') [not null, default: 'pending']
+  buyer_confirmed tinyint(1) [not null, default: 0]
+  seller_confirmed tinyint(1) [not null, default: 0]
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  completed_at datetime
+
+  Indexes {
+    (book_id, status) [name: 'idx_offers_book_status']
+    buyer_id [name: 'idx_offers_buyer']
+    seller_id [name: 'idx_offers_seller']
+  }
+}
+
+Table offer_messages {
+  id int [pk, increment]
+  offer_id int [not null, ref: > offers.id]
+  sender_id int [not null, ref: > users.id]
+  body varchar(500) [not null]
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (offer_id, id) [name: 'idx_offer_messages_offer_id']
+  }
+}
+
+Table reviews {
+  id int [pk, increment]
+  reviewer_id int [not null, ref: > users.id]
+  reviewee_id int [not null, ref: > users.id]
+  source_type enum('swap', 'offer') [not null]
+  source_id int [not null]
+  rating tinyint [not null]
+  comment varchar(300)
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (reviewer_id, source_type, source_id) [unique, name: 'uniq_review_per_tx']
+    (reviewee_id, id) [name: 'idx_reviews_reviewee']
+  }
+}

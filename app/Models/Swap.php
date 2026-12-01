@@ -17,10 +17,7 @@ final class Swap
      */
     public static function create(int $userId, int $requestedBookId, int $offeredBookId): array
     {
-        $pdo = Database::pdo();
-        $pdo->beginTransaction();
-
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($userId, $requestedBookId, $offeredBookId): array {
             if ($requestedBookId <= 0 || $offeredBookId <= 0) {
                 throw new RuntimeException('Please select valid books for the swap.');
             }
@@ -85,24 +82,8 @@ final class Swap
                 $offeredBookId,
             ]);
 
-            $pdo->commit();
             return [true, 'Swap request sent! You can track it on the My Swaps page.'];
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            return [false, $e->getMessage()];
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**
@@ -111,10 +92,7 @@ final class Swap
      */
     public static function act(int $swapId, int $userId, string $action): array
     {
-        $pdo = Database::pdo();
-        $pdo->beginTransaction();
-
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($swapId, $userId, $action): array {
             if ($swapId <= 0) {
                 throw new RuntimeException('Invalid swap request.');
             }
@@ -265,24 +243,8 @@ final class Swap
                 throw new RuntimeException('Invalid swap action.');
             }
 
-            $pdo->commit();
             return [true, $message];
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            return [false, $e->getMessage()];
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**

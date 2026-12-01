@@ -23,6 +23,7 @@ $groups = [
     'history'  => [],
 ];
 
+$completedOfferIds = [];
 foreach ($allOffers as $offer) {
     $status = (string) $offer['status'];
 
@@ -36,13 +37,18 @@ foreach ($allOffers as $offer) {
         $groups['active'][] = $offer;
     } else {
         $groups['history'][] = $offer;
+        if ($status === 'completed') {
+            $completedOfferIds[] = (int) $offer['id'];
+        }
     }
 }
+
+$myOfferReviews = Review::myRatingsForSources($userId, 'offer', $completedOfferIds);
 
 /**
  * Render a single offer card with all user-supplied text escaped via e().
  */
-$renderOfferCard = static function (array $offer, string $group) use ($userId): string {
+$renderOfferCard = static function (array $offer, string $group) use ($userId, $myOfferReviews): string {
     $offerId       = (int) $offer['id'];
     $bookId        = (int) $offer['book_id'];
     $isBuyer       = ((int) $offer['buyer_id'] === $userId);
@@ -74,9 +80,13 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
     $iConfirmed    = $isBuyer ? ((int) $offer['buyer_confirmed'] === 1) : ((int) $offer['seller_confirmed'] === 1);
     $theyConfirmed = $isBuyer ? ((int) $offer['seller_confirmed'] === 1) : ((int) $offer['buyer_confirmed'] === 1);
 
-    // Min bound for counter modal: if seller is countering buyer's offer, min is current offer; if buyer counters seller, min is 1
-    $counterMinRaw = ($lastOfferBy === 'buyer') ? $currentRaw : '1';
+    $counterCount  = (int) ($offer['counter_count'] ?? 0);
+    $counterMinRaw = (string) ($offer['buyer_last_offer'] ?? $currentRaw);
+    $counterMaxRaw = $isBuyer
+        ? (string) ($offer['seller_last_offer'] ?? $askingRaw)
+        : $askingRaw;
     $counterMinFmt = Book::formatPrice($counterMinRaw) ?? $counterMinRaw;
+    $counterMaxFmt = Book::formatPrice($counterMaxRaw) ?? $counterMaxRaw;
 
     ob_start();
     ?>
@@ -172,15 +182,15 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
                                 data-ask="Decline this offer?">
                             Decline
                         </button>
-                        <?php if ($priceType === 'bargaining'): ?>
+                        <?php if ($priceType === 'bargaining' && $counterCount < 6): ?>
                             <button type="button"
                                     class="btn btn-outline-primary btn-sm"
                                     data-offer="<?= e((string) $offerId) ?>"
                                     data-do="counter"
                                     data-min="<?= e($counterMinRaw) ?>"
-                                    data-max="<?= e($askingRaw) ?>"
+                                    data-max="<?= e($counterMaxRaw) ?>"
                                     data-min-label="<?= e($counterMinFmt) ?>"
-                                    data-max-label="<?= e($askingFmt) ?>">
+                                    data-max-label="<?= e($counterMaxFmt) ?>">
                                 Counter
                             </button>
                         <?php endif; ?>
@@ -222,6 +232,42 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
                     Messages
                 </button>
             </div>
+
+            <?php if ($status === 'completed'): ?>
+                <?php if (isset($myOfferReviews[$offerId])): ?>
+                    <?php $myStars = (int) $myOfferReviews[$offerId]; ?>
+                    <div class="small text-success fw-semibold mt-2">
+                        You rated <?= e((string) $myStars) ?> <?= e($myStars === 1 ? 'star' : 'stars') ?>
+                    </div>
+                <?php else: ?>
+                    <form class="border-top pt-3 mt-3"
+                          data-review-form
+                          data-source-type="offer"
+                          data-source-id="<?= e((string) $offerId) ?>"
+                          novalidate>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-12 col-sm-4">
+                                <label class="form-label small mb-1" for="offer-rating-<?= e((string) $offerId) ?>">Rate <?= e($otherName) ?></label>
+                                <select id="offer-rating-<?= e((string) $offerId) ?>" name="rating" class="form-select form-select-sm" required>
+                                    <option value="">Choose stars...</option>
+                                    <option value="5">5 stars - Excellent</option>
+                                    <option value="4">4 stars - Good</option>
+                                    <option value="3">3 stars - Okay</option>
+                                    <option value="2">2 stars - Poor</option>
+                                    <option value="1">1 star - Bad</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-5">
+                                <label class="form-label small mb-1" for="offer-comment-<?= e((string) $offerId) ?>">Comment <span class="text-muted">(optional)</span></label>
+                                <textarea id="offer-comment-<?= e((string) $offerId) ?>" name="comment" class="form-control form-control-sm" rows="1" maxlength="300" placeholder="Short feedback..."></textarea>
+                            </div>
+                            <div class="col-12 col-sm-3 d-grid">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Submit review</button>
+                            </div>
+                        </div>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
     <?php
@@ -229,7 +275,7 @@ $renderOfferCard = static function (array $offer, string $group) use ($userId): 
 };
 
 $title = 'My Offers';
-$pageScripts = ['assets/js/offers.js', 'assets/js/offer-chat.js'];
+$pageScripts = ['assets/js/offers.js', 'assets/js/offer-chat.js', 'assets/js/review.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -240,7 +286,10 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             Negotiate prices, accept or counter offers, and confirm book handovers.
         </p>
     </div>
-    <a href="<?= e(url('index.php')) ?>" class="btn btn-outline-primary btn-sm">Browse Books</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?= e(url('export.php')) ?>" class="btn btn-outline-success btn-sm">Download my history (CSV)</a>
+        <a href="<?= e(url('index.php')) ?>" class="btn btn-outline-primary btn-sm">Browse Books</a>
+    </div>
 </div>
 
 <ul class="nav nav-pills mb-4 gap-2" id="offers-tabs" role="tablist">

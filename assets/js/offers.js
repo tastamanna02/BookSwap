@@ -155,7 +155,7 @@
             counterInput.max = String(maxVal);
             counterInput.value = '';
             if (counterHelp) {
-                counterHelp.textContent = 'Enter an amount between Tk ' + minLabel + ' and Tk ' + maxLabel + '.';
+                counterHelp.textContent = 'Between Tk ' + minLabel + ' and Tk ' + maxLabel;
             }
 
             if (window.bootstrap && window.bootstrap.Modal) {

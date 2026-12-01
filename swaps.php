@@ -23,6 +23,7 @@ $groups = [
     'history'  => [],
 ];
 
+$completedSwapIds = [];
 foreach ($allSwaps as $swap) {
     $status = (string) $swap['status'];
 
@@ -36,13 +37,18 @@ foreach ($allSwaps as $swap) {
         $groups['active'][] = $swap;
     } else {
         $groups['history'][] = $swap;
+        if ($status === 'completed') {
+            $completedSwapIds[] = (int) $swap['id'];
+        }
     }
 }
+
+$mySwapReviews = Review::myRatingsForSources($userId, 'swap', $completedSwapIds);
 
 /**
  * Render a single swap card cleanly with all user data escaped via e().
  */
-$renderSwapCard = static function (array $swap, string $group) use ($userId): string {
+$renderSwapCard = static function (array $swap, string $group) use ($userId, $mySwapReviews): string {
     $isOwner = ((int) $swap['owner_id'] === $userId);
     $giveBook = $isOwner ? (string) $swap['requested_book_title'] : (string) $swap['offered_book_title'];
     $getBook = $isOwner ? (string) $swap['offered_book_title'] : (string) $swap['requested_book_title'];
@@ -176,6 +182,42 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId): st
                     </button>
                 <?php endif; ?>
             </div>
+
+            <?php if ($group === 'history' && $status === 'completed'): ?>
+                <?php if (isset($mySwapReviews[$swapId])): ?>
+                    <?php $myStars = (int) $mySwapReviews[$swapId]; ?>
+                    <div class="small text-success fw-semibold mt-2">
+                        You rated <?= e((string) $myStars) ?> <?= e($myStars === 1 ? 'star' : 'stars') ?>
+                    </div>
+                <?php else: ?>
+                    <form class="border-top pt-3 mt-3"
+                          data-review-form
+                          data-source-type="swap"
+                          data-source-id="<?= e((string) $swapId) ?>"
+                          novalidate>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-12 col-sm-4">
+                                <label class="form-label small mb-1" for="swap-rating-<?= e((string) $swapId) ?>">Rate <?= e($otherName) ?></label>
+                                <select id="swap-rating-<?= e((string) $swapId) ?>" name="rating" class="form-select form-select-sm" required>
+                                    <option value="">Choose stars...</option>
+                                    <option value="5">5 stars - Excellent</option>
+                                    <option value="4">4 stars - Good</option>
+                                    <option value="3">3 stars - Okay</option>
+                                    <option value="2">2 stars - Poor</option>
+                                    <option value="1">1 star - Bad</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-5">
+                                <label class="form-label small mb-1" for="swap-comment-<?= e((string) $swapId) ?>">Comment <span class="text-muted">(optional)</span></label>
+                                <textarea id="swap-comment-<?= e((string) $swapId) ?>" name="comment" class="form-control form-control-sm" rows="1" maxlength="300" placeholder="Short feedback..."></textarea>
+                            </div>
+                            <div class="col-12 col-sm-3 d-grid">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Submit review</button>
+                            </div>
+                        </div>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
     <?php
@@ -183,7 +225,7 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId): st
 };
 
 $title = 'My Swaps';
-$pageScript = 'assets/js/swaps.js';
+$pageScripts = ['assets/js/swaps.js', 'assets/js/review.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -194,7 +236,10 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             Manage incoming requests, track outgoing proposals, and confirm completed exchanges.
         </p>
     </div>
-    <a href="<?= e(url('index.php')) ?>" class="btn btn-outline-primary btn-sm">Browse Books</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?= e(url('export.php')) ?>" class="btn btn-outline-success btn-sm">Download my history (CSV)</a>
+        <a href="<?= e(url('index.php')) ?>" class="btn btn-outline-primary btn-sm">Browse Books</a>
+    </div>
 </div>
 
 <?php if (empty($allSwaps)): ?>

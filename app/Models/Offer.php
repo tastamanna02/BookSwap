@@ -15,6 +15,7 @@ final class Offer
 {
     private const MAX_PRICE = 9999999.99;
     private const MAX_OFFERS_PER_BOOK = 5;
+    private const MAX_COUNTERS = 6;
 
     /**
      * Validate a positive decimal amount with at most 2 decimal places.
@@ -49,10 +50,7 @@ final class Offer
      */
     public static function create(int $buyerId, int $bookId, $amount, ?string $message = null): array
     {
-        $pdo = Database::pdo();
-        $pdo->beginTransaction();
-
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($buyerId, $bookId, $amount, $message): array {
             if ($bookId <= 0) {
                 throw new RuntimeException('Please select a valid book.');
             }
@@ -110,10 +108,10 @@ final class Offer
 
             $insert = $pdo->prepare(
                 "INSERT INTO offers
-                 (book_id, buyer_id, seller_id, amount, last_offer_by, status)
-                 VALUES (?, ?, ?, ?, 'buyer', 'pending')"
+                 (book_id, buyer_id, seller_id, amount, buyer_last_offer, last_offer_by, counter_count, status)
+                 VALUES (?, ?, ?, ?, ?, 'buyer', 0, 'pending')"
             );
-            $insert->execute([$bookId, $buyerId, $sellerId, $finalAmount]);
+            $insert->execute([$bookId, $buyerId, $sellerId, $finalAmount, $finalAmount]);
             $offerId = (int) $pdo->lastInsertId();
 
             $cleanMsg = $message !== null ? mb_substr(trim($message), 0, 500, 'UTF-8') : '';
@@ -125,24 +123,8 @@ final class Offer
                 $msgStmt->execute([$offerId, $buyerId, $cleanMsg]);
             }
 
-            $pdo->commit();
             return [true, 'Offer sent! You can track it on your offers page.'];
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            return [false, $e->getMessage()];
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**
@@ -153,10 +135,7 @@ final class Offer
      */
     public static function respond(int $offerId, int $userId, string $action, $amount = null): array
     {
-        $pdo = Database::pdo();
-        $pdo->beginTransaction();
-
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($offerId, $userId, $action, $amount): array {
             if ($offerId <= 0) {
                 throw new RuntimeException('Invalid offer.');
             }
@@ -234,6 +213,9 @@ final class Offer
                 if ($offer['last_offer_by'] === $actorRole) {
                     throw new RuntimeException('Wait for the other party before sending another counter.');
                 }
+                if ((int) ($offer['counter_count'] ?? 0) >= self::MAX_COUNTERS) {
+                    throw new RuntimeException('Maximum of 6 counter-offers reached for this negotiation. Please accept or decline.');
+                }
 
                 $book = self::lockBook($pdo, $bookId);
                 if ($book === null || $book['status'] !== 'available') {
@@ -246,20 +228,46 @@ final class Offer
                 $counterStr = self::validateAmount($amount);
                 $counterVal = (float) $counterStr;
                 $asking     = (float) $book['price'];
-                $currentAmt = (float) $offer['amount'];
+                $buyerLast  = $offer['buyer_last_offer'] !== null
+                    ? (float) $offer['buyer_last_offer']
+                    : (float) $offer['amount'];
+                $sellerLast = $offer['seller_last_offer'] !== null
+                    ? (float) $offer['seller_last_offer']
+                    : $asking;
 
-                if ($counterVal > $asking) {
-                    throw new RuntimeException('Counter amount cannot exceed the asking price.');
-                }
-                if ($offer['last_offer_by'] === 'buyer' && $counterVal < $currentAmt) {
-                    throw new RuntimeException('Seller counter must be at least the buyer\'s current offer.');
-                }
+                if ($actorRole === 'seller') {
+                    if ($counterVal < $buyerLast || $counterVal > $asking) {
+                        throw new RuntimeException(
+                            sprintf(
+                                'Seller counter must be between Tk %s and Tk %s.',
+                                Book::formatPrice($buyerLast) ?? number_format($buyerLast, 2),
+                                Book::formatPrice($asking) ?? number_format($asking, 2)
+                            )
+                        );
+                    }
 
-                $pdo->prepare(
-                    'UPDATE offers
-                     SET amount = ?, last_offer_by = ?
-                     WHERE id = ?'
-                )->execute([$counterStr, $actorRole, $offerId]);
+                    $pdo->prepare(
+                        'UPDATE offers
+                         SET amount = ?, seller_last_offer = ?, last_offer_by = ?, counter_count = counter_count + 1
+                         WHERE id = ?'
+                    )->execute([$counterStr, $counterStr, 'seller', $offerId]);
+                } else {
+                    if ($counterVal < $buyerLast || $counterVal > $sellerLast) {
+                        throw new RuntimeException(
+                            sprintf(
+                                'Your counter must be between Tk %s and Tk %s.',
+                                Book::formatPrice($buyerLast) ?? number_format($buyerLast, 2),
+                                Book::formatPrice($sellerLast) ?? number_format($sellerLast, 2)
+                            )
+                        );
+                    }
+
+                    $pdo->prepare(
+                        'UPDATE offers
+                         SET amount = ?, buyer_last_offer = ?, last_offer_by = ?, counter_count = counter_count + 1
+                         WHERE id = ?'
+                    )->execute([$counterStr, $counterStr, 'buyer', $offerId]);
+                }
 
                 $msg = 'Counter offer sent!';
             } elseif ($action === 'cancel') {
@@ -324,24 +332,8 @@ final class Offer
                 throw new RuntimeException('Invalid offer action.');
             }
 
-            $pdo->commit();
             return [true, $msg];
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            return [false, $e->getMessage()];
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**

@@ -87,56 +87,74 @@ if ($offerId <= 0) {
     json_out(['ok' => false, 'message' => 'Invalid offer ID.'], 400);
 }
 
-$offerStmt = $pdo->prepare(
-    "SELECT id, buyer_id, seller_id, status,
-            (status IN ('cancelled', 'declined') AND updated_at < DATE_SUB(NOW(), INTERVAL 7 DAY)) AS is_read_only
-     FROM offers
-     WHERE id = ?
-     LIMIT 1"
-);
-$offerStmt->execute([$offerId]);
-$offer = $offerStmt->fetch();
-
-if ($offer === false) {
-    json_out(['ok' => false, 'message' => 'Offer not found.'], 404);
-}
-
-if ((int) $offer['buyer_id'] !== $userId && (int) $offer['seller_id'] !== $userId) {
-    json_out(['ok' => false, 'message' => 'You do not have permission to send messages on this offer.'], 403);
-}
-
-if ((int) $offer['is_read_only'] === 1) {
-    json_out(['ok' => false, 'message' => 'This offer is closed and read-only.'], 422);
-}
-
-// Strip ASCII control characters, trim, and cap at 500 chars
-$cleanBody = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', trim($rawBody)) ?? '';
+// Preserve \n (normalizing \r\n/\r and collapsing >2 blank lines) while stripping other control chars
+$cleanBody = str_replace(["\r\n", "\r"], "\n", $rawBody);
+$cleanBody = preg_replace('/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', $cleanBody) ?? '';
+$cleanBody = preg_replace('/\n{3,}/', "\n\n", $cleanBody) ?? $cleanBody;
 $cleanBody = mb_substr(trim($cleanBody), 0, 500, 'UTF-8');
 if ($cleanBody === '') {
     json_out(['ok' => false, 'message' => 'Message must be between 1 and 500 characters.'], 422);
 }
 
-// MySQL-based rate limit: max 20 messages per user per 10 minutes
-$rateStmt = $pdo->prepare(
-    'SELECT COUNT(*)
-     FROM offer_messages
-     WHERE sender_id = ?
-       AND created_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)'
-);
-$rateStmt->execute([$userId]);
-if ((int) $rateStmt->fetchColumn() >= 20) {
-    json_out([
-        'ok'      => false,
-        'message' => 'You are sending messages too quickly. Please wait a few minutes and try again.',
-    ], 429);
-}
+$pdo->beginTransaction();
+try {
+    // Lock the offer row FOR UPDATE so parallel POSTs serialize before counting
+    $offerStmt = $pdo->prepare(
+        "SELECT id, buyer_id, seller_id, status,
+                (status IN ('cancelled', 'declined') AND updated_at < DATE_SUB(NOW(), INTERVAL 7 DAY)) AS is_read_only
+         FROM offers
+         WHERE id = ?
+         LIMIT 1
+         FOR UPDATE"
+    );
+    $offerStmt->execute([$offerId]);
+    $offer = $offerStmt->fetch();
 
-$insertStmt = $pdo->prepare(
-    'INSERT INTO offer_messages (offer_id, sender_id, body)
-     VALUES (?, ?, ?)'
-);
-$insertStmt->execute([$offerId, $userId, $cleanBody]);
-$newId = (int) $pdo->lastInsertId();
+    if ($offer === false) {
+        $pdo->rollBack();
+        json_out(['ok' => false, 'message' => 'Offer not found.'], 404);
+    }
+
+    if ((int) $offer['buyer_id'] !== $userId && (int) $offer['seller_id'] !== $userId) {
+        $pdo->rollBack();
+        json_out(['ok' => false, 'message' => 'You do not have permission to send messages on this offer.'], 403);
+    }
+
+    if ((int) $offer['is_read_only'] === 1) {
+        $pdo->rollBack();
+        json_out(['ok' => false, 'message' => 'This offer is closed and read-only.'], 422);
+    }
+
+    // MySQL-based rate limit: max 20 messages per user per 10 minutes
+    $rateStmt = $pdo->prepare(
+        'SELECT COUNT(*)
+         FROM offer_messages
+         WHERE sender_id = ?
+           AND created_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)'
+    );
+    $rateStmt->execute([$userId]);
+    if ((int) $rateStmt->fetchColumn() >= 20) {
+        $pdo->rollBack();
+        json_out([
+            'ok'      => false,
+            'message' => 'You are sending messages too quickly. Please wait a few minutes and try again.',
+        ], 429);
+    }
+
+    $insertStmt = $pdo->prepare(
+        'INSERT INTO offer_messages (offer_id, sender_id, body)
+         VALUES (?, ?, ?)'
+    );
+    $insertStmt->execute([$offerId, $userId, $cleanBody]);
+    $newId = (int) $pdo->lastInsertId();
+
+    $pdo->commit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    throw $e;
+}
 
 $fetchStmt = $pdo->prepare(
     'SELECT om.id, om.sender_id, u.name AS sender_name, om.body, om.created_at

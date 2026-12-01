@@ -62,4 +62,40 @@ final class Database
 
         return self::$instance;
     }
+
+    /**
+     * Execute a callback inside a PDO transaction, returning [bool ok, string message].
+     *
+     * Rolls back and returns [false, $e->getMessage()] on business RuntimeException,
+     * or rolls back and rethrows on PDOException / any other Throwable.
+     *
+     * @param callable(PDO): array{0: bool, 1: string} $fn
+     * @return array{0: bool, 1: string}
+     */
+    public static function transaction(callable $fn): array
+    {
+        $pdo = self::pdo();
+        $pdo->beginTransaction();
+
+        try {
+            $result = $fn($pdo);
+            $pdo->commit();
+            return $result;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        } catch (RuntimeException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return [false, $e->getMessage()];
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 }

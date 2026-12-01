@@ -28,8 +28,14 @@ $statCards = [
 
 $recentBooks = Book::recent(10, false);
 $users = User::all();
+$allReviews = Review::listAllForAdmin(50);
 
 $title = 'Admin Dashboard';
+$pageScripts = [
+    'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
+    'assets/js/admin-charts.js',
+    'assets/js/review.js',
+];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -47,6 +53,33 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             </div>
         </div>
     <?php endforeach; ?>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0">Completed Swaps &amp; Offers (Last 8 Weeks)</h2>
+                <div id="weekly-chart-spinner" class="spinner-border spinner-border-sm text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+            <div id="weekly-chart-error" class="alert alert-danger small py-2 d-none" role="alert"></div>
+            <canvas id="weeklyChart" aria-label="Completed swaps and offers per week"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0">Books per Category</h2>
+                <div id="cat-chart-spinner" class="spinner-border spinner-border-sm text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+            <div id="cat-chart-error" class="alert alert-danger small py-2 d-none" role="alert"></div>
+            <canvas id="categoryChart" aria-label="Books per category"></canvas>
+        </div>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm p-3 p-md-4 mb-4">
@@ -138,6 +171,56 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                             </td>
                             <td><?= e((string) ((int) $u['book_count'])) ?></td>
                             <td class="d-none d-md-table-cell"><?= e(date('M j, Y', strtotime((string) $u['created_at']))) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-3 p-md-4 mt-4">
+    <h2 class="h5 fw-bold mb-3">All Reviews</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reviewer</th>
+                    <th>Reviewee</th>
+                    <th>Source</th>
+                    <th>Rating</th>
+                    <th>Comment</th>
+                    <th class="d-none d-md-table-cell">Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($allReviews)): ?>
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">No reviews submitted yet.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($allReviews as $rev): ?>
+                        <?php $revRowId = 'admin-review-' . (int) $rev['id']; ?>
+                        <tr id="<?= e($revRowId) ?>">
+                            <td class="text-break"><?= e((string) $rev['reviewer_name']) ?></td>
+                            <td class="text-break"><?= e((string) $rev['reviewee_name']) ?></td>
+                            <td>
+                                <span class="badge bg-light text-dark border text-uppercase">
+                                    <?= e((string) $rev['source_type']) ?> #<?= e((string) ((int) $rev['source_id'])) ?>
+                                </span>
+                            </td>
+                            <td class="fw-semibold">&#9733; <?= e((string) ((int) $rev['rating'])) ?></td>
+                            <td class="text-break"><?= e((string) ($rev['comment'] ?? '')) ?></td>
+                            <td class="d-none d-md-table-cell"><?= e(date('M j, Y', strtotime((string) $rev['created_at']))) ?></td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm"
+                                        data-delete-review="<?= e((string) ((int) $rev['id'])) ?>"
+                                        data-row="<?= e($revRowId) ?>">
+                                    Delete
+                                </button>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

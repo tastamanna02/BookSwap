@@ -73,6 +73,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 $bookStats = Book::getStatsForOwner($userId);
 $completedSwaps = Swap::completedCount($userId);
+$ratingSummary = Review::summaryForUser($userId);
+$recentReviews = Review::forUser($userId, 5);
 
 $title = 'My Profile';
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
@@ -86,8 +88,17 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             <?php if (!empty($user['phone'])): ?>
                 <p class="text-muted small mb-2"><?= e($user['phone']) ?></p>
             <?php endif; ?>
-            <p class="small text-muted mb-0">
+            <p class="small text-muted mb-1">
                 Role: <span class="badge bg-secondary text-uppercase"><?= e($user['role']) ?></span>
+            </p>
+            <p class="small text-muted mb-0">
+                Rating:
+                <?php if ($ratingSummary['count'] > 0 && $ratingSummary['avg'] !== null): ?>
+                    <strong class="text-dark">&#9733; <?= e(number_format($ratingSummary['avg'], 1)) ?></strong>
+                    <span>(<?= e((string) $ratingSummary['count']) ?> <?= e($ratingSummary['count'] === 1 ? 'review' : 'reviews') ?>)</span>
+                <?php else: ?>
+                    <span>No reviews yet</span>
+                <?php endif; ?>
             </p>
         </div>
 
@@ -201,6 +212,31 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
                 <button type="submit" name="update_password" value="1" class="btn btn-outline-primary">Update Password</button>
             </form>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 mt-4">
+            <h2 class="h5 fw-bold mb-3">Recent Reviews</h2>
+            <?php if (empty($recentReviews)): ?>
+                <p class="text-muted small mb-0">No reviews received yet.</p>
+            <?php else: ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($recentReviews as $rev): ?>
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="small"><?= e((string) $rev['reviewer_name']) ?></strong>
+                                <span class="small text-muted"><?= e(date('M j, Y', strtotime((string) $rev['created_at']))) ?></span>
+                            </div>
+                            <div class="small text-warning-emphasis fw-semibold mb-1">
+                                &#9733; <?= e((string) ((int) $rev['rating'])) ?> / 5
+                                <span class="badge bg-light text-dark border ms-1"><?= e((string) $rev['source_type']) ?></span>
+                            </div>
+                            <?php if (!empty($rev['comment'])): ?>
+                                <p class="small text-muted mb-0 text-break"><?= e((string) $rev['comment']) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

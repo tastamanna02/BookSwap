@@ -35,6 +35,7 @@ $myAvailableBooks = ($currentUserId !== null && !$isOwner && $isAvailable)
     : [];
 
 $listedDate = date('M j, Y', strtotime((string) $book['created_at']));
+$ownerRating = Review::summaryForUser((int) $book['owner_id']);
 
 $title = $book['title'];
 $pageScripts = ['assets/js/book.js', 'assets/js/buy.js'];
@@ -118,7 +119,17 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
             <hr>
             <div class="d-flex flex-wrap justify-content-between small text-muted gap-2">
-                <span><strong>Owner:</strong> <?= e($book['owner_name']) ?></span>
+                <span>
+                    <strong>Owner:</strong> <?= e($book['owner_name']) ?>
+                    <?php if ($ownerRating['count'] > 0 && $ownerRating['avg'] !== null): ?>
+                        <span class="ms-1 text-warning-emphasis fw-semibold">
+                            &#9733; <?= e(number_format($ownerRating['avg'], 1)) ?>
+                        </span>
+                        <span>(<?= e((string) $ownerRating['count']) ?>)</span>
+                    <?php else: ?>
+                        <span class="ms-1">(No reviews yet)</span>
+                    <?php endif; ?>
+                </span>
                 <span><strong>Listed:</strong> <?= e($listedDate) ?></span>
             </div>
         </div>

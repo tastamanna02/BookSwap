@@ -139,7 +139,10 @@ CREATE TABLE IF NOT EXISTS offers (
     buyer_id INT UNSIGNED NOT NULL,
     seller_id INT UNSIGNED NOT NULL,
     amount DECIMAL(10,2) NOT NULL,
+    buyer_last_offer DECIMAL(10,2) NULL DEFAULT NULL,
+    seller_last_offer DECIMAL(10,2) NULL DEFAULT NULL,
     last_offer_by ENUM('buyer', 'seller') NOT NULL,
+    counter_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
     status ENUM('pending', 'accepted', 'declined', 'cancelled', 'completed') NOT NULL DEFAULT 'pending',
     buyer_confirmed TINYINT(1) NOT NULL DEFAULT 0,
     seller_confirmed TINYINT(1) NOT NULL DEFAULT 0,
@@ -179,5 +182,29 @@ CREATE TABLE IF NOT EXISTS offer_messages (
         ON DELETE CASCADE,
     CONSTRAINT fk_offer_messages_sender
         FOREIGN KEY (sender_id) REFERENCES users(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 10. reviews: post-completion ratings & comments for swaps and offers
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS reviews (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    reviewer_id INT UNSIGNED NOT NULL,
+    reviewee_id INT UNSIGNED NOT NULL,
+    source_type ENUM('swap', 'offer') NOT NULL,
+    source_id INT UNSIGNED NOT NULL,
+    rating TINYINT UNSIGNED NOT NULL,
+    comment VARCHAR(300) NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uniq_review_per_tx (reviewer_id, source_type, source_id),
+    INDEX idx_reviews_reviewee (reviewee_id, id),
+
+    CONSTRAINT fk_reviews_reviewer
+        FOREIGN KEY (reviewer_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_reviewee
+        FOREIGN KEY (reviewee_id) REFERENCES users(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

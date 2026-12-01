@@ -26,7 +26,8 @@ declare(strict_types=1);
 <?php if (isset($pageScripts) && is_array($pageScripts)): ?>
     <?php foreach ($pageScripts as $scriptPath): ?>
         <?php if (is_string($scriptPath) && $scriptPath !== ''): ?>
-            <script src="<?= e(url($scriptPath)) ?>"></script>
+            <?php $resolvedSrc = preg_match('#^https?://#i', $scriptPath) === 1 ? $scriptPath : url($scriptPath); ?>
+            <script src="<?= e($resolvedSrc) ?>"></script>
         <?php endif; ?>
     <?php endforeach; ?>
 <?php endif; ?>
