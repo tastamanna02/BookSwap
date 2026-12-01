@@ -71,12 +71,19 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     <?= e(Book::CONDITIONS[$book['book_condition']] ?? ucfirst($book['book_condition'])) ?>
                 </span>
                 <?php
-                $statusLabel = $book['status'] === 'available'
-                    ? 'Available'
-                    : ($book['status'] === 'sold' ? 'Sold' : 'Reserved');
-                $statusClass = $book['status'] === 'available'
-                    ? 'bg-success'
-                    : ($book['status'] === 'sold' ? 'bg-secondary' : 'bg-warning text-dark');
+                if ($book['status'] === 'available') {
+                    $statusLabel = 'Available';
+                    $statusClass = 'bg-success';
+                } elseif ($book['status'] === 'unlisted') {
+                    $statusLabel = 'Unlisted';
+                    $statusClass = 'bg-secondary';
+                } elseif ($book['status'] === 'sold') {
+                    $statusLabel = 'Sold';
+                    $statusClass = 'bg-dark';
+                } else {
+                    $statusLabel = 'Reserved';
+                    $statusClass = 'bg-warning text-dark';
+                }
                 ?>
                 <span class="badge <?= e($statusClass) ?>">
                     <?= e($statusLabel) ?>
@@ -134,7 +141,11 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
         <?php elseif (!$isAvailable): ?>
             <div class="alert alert-info mb-0" role="alert">
-                This book is <?= e($book['status'] === 'sold' ? 'sold' : 'reserved') ?>.
+                <?php if ($book['status'] === 'unlisted'): ?>
+                    This book is currently unlisted.
+                <?php else: ?>
+                    This book is <?= e($book['status'] === 'sold' ? 'sold' : 'reserved') ?>.
+                <?php endif; ?>
             </div>
 
         <?php else: ?>

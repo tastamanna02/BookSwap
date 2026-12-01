@@ -303,7 +303,10 @@ final class Offer
                     self::lockBook($pdo, $bookId);
                     $pdo->prepare(
                         "UPDATE books
-                         SET status = 'sold', owner_id = ?
+                         SET status = 'unlisted',
+                             owner_id = ?,
+                             price = NULL,
+                             price_type = 'fixed'
                          WHERE id = ?"
                     )->execute([$buyerId, $bookId]);
 

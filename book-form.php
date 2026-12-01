@@ -32,8 +32,8 @@ if ($isEdit) {
         show_404();
     }
 
-    if ($existingBook['status'] !== 'available') {
-        flash('warning', 'Reserved or swapped books cannot be edited.');
+    if (!in_array($existingBook['status'], ['available', 'unlisted'], true)) {
+        flash('warning', 'Reserved or sold books cannot be edited.');
         redirect('my-books.php');
     }
 }
@@ -50,6 +50,7 @@ $form = [
     'price_type'     => $existingBook['price_type'] ?? 'fixed',
     'description'    => $existingBook['description'] ?? '',
     'image'          => $existingBook['image'] ?? null,
+    'is_listed'      => $isEdit ? ($existingBook['status'] === 'available') : true,
 ];
 
 $errors = [];
@@ -70,6 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $form['price_type'] = array_key_exists($rawPriceType, Book::PRICE_TYPES) ? $rawPriceType : 'fixed';
         $form['description'] = trim((string) ($_POST['description'] ?? ''));
         $removeImage = isset($_POST['remove_image']) && $_POST['remove_image'] === '1';
+        $form['is_listed'] = !$isEdit || (isset($_POST['is_listed']) && $_POST['is_listed'] === '1');
 
         if ($form['title'] === '' || mb_strlen($form['title']) > 200) {
             $errors[] = 'Book title is required and must be 200 characters or fewer.';
@@ -127,6 +129,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             ];
 
             if ($isEdit) {
+                $payload['status'] = $form['is_listed'] ? 'available' : 'unlisted';
                 Book::update((int) $bookId, $payload);
                 // Delete old cover image only when replaced or removed
                 if ($imageToSave !== $oldImage) {
@@ -318,6 +321,22 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                             </div>
                         <?php endif; ?>
                     </div>
+                    <?php if ($isEdit): ?>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       value="1"
+                                       id="is_listed"
+                                       name="is_listed"
+                                       <?= $form['is_listed'] ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="is_listed">
+                                    Show this book publicly
+                                </label>
+                                <div class="form-text">Uncheck to keep this book unlisted in your inventory without showing it in Browse.</div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="mt-4 d-flex gap-2">

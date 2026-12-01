@@ -245,15 +245,17 @@ class Book
         }
 
         $pdo = Database::pdo();
-        $stmt = $pdo->prepare(
-            'UPDATE books
-             SET category_id = ?, title = ?, author = ?,
-                 book_condition = ?, description = ?, image = ?,
-                 price = ?, price_type = ?
-             WHERE id = ?'
-        );
+        $allowedStatuses = ['available', 'unlisted'];
+        $hasStatus = isset($data['status']) && in_array($data['status'], $allowedStatuses, true);
 
-        return $stmt->execute([
+        $sql = 'UPDATE books
+                SET category_id = ?, title = ?, author = ?,
+                    book_condition = ?, description = ?, image = ?,
+                    price = ?, price_type = ?'
+            . ($hasStatus ? ', status = ?' : '')
+            . ' WHERE id = ?';
+
+        $params = [
             $data['category_id'],
             $data['title'],
             $data['author'],
@@ -262,8 +264,14 @@ class Book
             $data['image'] ?? null,
             $priceCheck['price'],
             $priceCheck['price_type'],
-            $id,
-        ]);
+        ];
+        if ($hasStatus) {
+            $params[] = $data['status'];
+        }
+        $params[] = $id;
+
+        $stmt = $pdo->prepare($sql);
+        return $stmt->execute($params);
     }
 
     /**

@@ -51,9 +51,20 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     <tbody id="my-books-tbody">
                         <?php foreach ($books as $book): ?>
                             <?php
-                            $isAvailable = ($book['status'] === 'available');
-                            $badgeClass = $isAvailable ? 'bg-success' : 'bg-warning text-dark';
-                            $badgeLabel = $isAvailable ? 'Available' : 'In a swap';
+                            $bookStatus = (string) $book['status'];
+                            if ($bookStatus === 'available') {
+                                $badgeClass = 'bg-success';
+                                $badgeLabel = 'Available';
+                            } elseif ($bookStatus === 'unlisted') {
+                                $badgeClass = 'bg-secondary';
+                                $badgeLabel = 'Unlisted';
+                            } elseif ($bookStatus === 'sold') {
+                                $badgeClass = 'bg-dark';
+                                $badgeLabel = 'Sold';
+                            } else {
+                                $badgeClass = 'bg-warning text-dark';
+                                $badgeLabel = 'Reserved';
+                            }
                             $rowId = 'book-' . (int) $book['id'];
                             ?>
                             <tr id="<?= e($rowId) ?>">
@@ -88,10 +99,17 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                 </td>
                                 <td class="text-end">
                                     <div class="d-flex flex-wrap justify-content-end gap-1">
-                                        <a href="<?= e(url('book-form.php?id=' . (int) $book['id'])) ?>"
-                                           class="btn btn-outline-primary btn-sm">
-                                            Edit
-                                        </a>
+                                        <?php if ($bookStatus === 'unlisted'): ?>
+                                            <a href="<?= e(url('book-form.php?id=' . (int) $book['id'])) ?>"
+                                               class="btn btn-primary btn-sm">
+                                                List this book
+                                            </a>
+                                        <?php elseif ($bookStatus === 'available'): ?>
+                                            <a href="<?= e(url('book-form.php?id=' . (int) $book['id'])) ?>"
+                                               class="btn btn-outline-primary btn-sm">
+                                                Edit
+                                            </a>
+                                        <?php endif; ?>
                                         <button type="button"
                                                 class="btn btn-outline-danger btn-sm"
                                                 data-delete-book="<?= e((string) $book['id']) ?>"

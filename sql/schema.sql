@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS books (
     book_condition ENUM('new', 'good', 'fair', 'worn') NOT NULL DEFAULT 'good',
     description TEXT NULL,
     image VARCHAR(255) NULL DEFAULT NULL,
-    status ENUM('available', 'reserved', 'sold') NOT NULL DEFAULT 'available',
+    status ENUM('available', 'reserved', 'sold', 'unlisted') NOT NULL DEFAULT 'available',
     price DECIMAL(10,2) NULL DEFAULT NULL,
     price_type ENUM('fixed', 'bargaining') NOT NULL DEFAULT 'fixed',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
