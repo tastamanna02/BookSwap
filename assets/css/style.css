@@ -4,6 +4,7 @@
     --bs-primary: #1f4e78;
     --bs-primary-rgb: 31, 78, 120;
     --bs-primary-hover: #173b5c;
+    --bs-primary-text: #1f4e78;
     --bs-accent: #0d6efd;
     --bs-surface: #ffffff;
     --bs-surface-alt: #eef3f8;
@@ -21,32 +22,40 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-bs-theme="light"]) {
-        --bs-primary: #4ea1e8;
-        --bs-primary-rgb: 78, 161, 232;
-        --bs-primary-hover: #3589d1;
-        --bs-surface: #1b222c;
-        --bs-surface-alt: #242d3a;
-        --bs-bg: #12171e;
-        --bs-text: #e9eef5;
-        --bs-muted: #9aa9ba;
-        --bs-border: #2e3948;
+        --bs-primary: #2563eb;
+        --bs-primary-rgb: 37, 99, 235;
+        --bs-primary-hover: #1d4ed8;
+        --bs-primary-text: #60a5fa;
+        --bs-accent: #f59e0b;
+        --bs-surface: #171e29;
+        --bs-surface-alt: #202938;
+        --bs-bg: #0f141c;
+        --bs-text: #edf2f7;
+        --bs-muted: #9aa8bc;
+        --bs-border: #2c3748;
     }
 }
 
 [data-bs-theme="dark"] {
-    --bs-primary: #4ea1e8;
-    --bs-primary-rgb: 78, 161, 232;
-    --bs-primary-hover: #3589d1;
-    --bs-surface: #1b222c;
-    --bs-surface-alt: #242d3a;
-    --bs-bg: #12171e;
-    --bs-text: #e9eef5;
-    --bs-muted: #9aa9ba;
-    --bs-border: #2e3948;
+    --bs-primary: #2563eb;
+    --bs-primary-rgb: 37, 99, 235;
+    --bs-primary-hover: #1d4ed8;
+    --bs-primary-text: #60a5fa;
+    --bs-accent: #f59e0b;
+    --bs-surface: #171e29;
+    --bs-surface-alt: #202938;
+    --bs-bg: #0f141c;
+    --bs-text: #edf2f7;
+    --bs-muted: #9aa8bc;
+    --bs-border: #2c3748;
     --bs-body-bg: var(--bs-bg);
     --bs-body-color: var(--bs-text);
+    --bs-emphasis-color: #f8fafc;
+    --bs-secondary-color: var(--bs-muted);
     --bs-tertiary-bg: var(--bs-surface-alt);
     --bs-border-color: var(--bs-border);
+    --bs-link-color: var(--bs-primary-text);
+    --bs-link-hover-color: #93c5fd;
 }
 
 body {
@@ -98,8 +107,8 @@ a,
 }
 
 .btn-outline-primary {
-    color: var(--bs-primary);
-    border-color: var(--bs-primary);
+    color: var(--bs-primary-text);
+    border-color: var(--bs-primary-text);
 }
 
 .btn-outline-primary:hover,
@@ -110,7 +119,85 @@ a,
 }
 
 .text-primary {
-    color: var(--bs-primary) !important;
+    color: var(--bs-primary-text) !important;
+}
+
+/* Dark-mode surface, contrast & Bootstrap utility overrides */
+[data-bs-theme="dark"] .navbar.bg-dark {
+    background-color: #0b0f16 !important;
+    border-bottom: 1px solid var(--bs-border);
+}
+
+[data-bs-theme="dark"] .bg-light,
+[data-bs-theme="dark"] .text-bg-light,
+[data-bs-theme="dark"] .alert-light {
+    background-color: var(--bs-surface-alt) !important;
+    color: var(--bs-text) !important;
+    border-color: var(--bs-border) !important;
+}
+
+[data-bs-theme="dark"] .text-dark:not(.bg-warning):not(.bg-info) {
+    color: var(--bs-text) !important;
+}
+
+[data-bs-theme="dark"] .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--bs-text);
+    --bs-table-border-color: var(--bs-border);
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.05);
+    color: var(--bs-text);
+}
+
+[data-bs-theme="dark"] thead.table-light th,
+[data-bs-theme="dark"] .table-light {
+    background-color: var(--bs-surface-alt) !important;
+    color: var(--bs-text) !important;
+    border-color: var(--bs-border) !important;
+}
+
+[data-bs-theme="dark"] .list-group-item {
+    background-color: transparent;
+    color: var(--bs-text);
+    border-color: var(--bs-border);
+}
+
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select {
+    background-color: #111722;
+    color: var(--bs-text);
+    border-color: var(--bs-border);
+}
+
+[data-bs-theme="dark"] .form-control::placeholder {
+    color: var(--bs-muted);
+    opacity: 0.85;
+}
+
+[data-bs-theme="dark"] .form-control:disabled,
+[data-bs-theme="dark"] .form-select:disabled {
+    background-color: var(--bs-surface-alt);
+    color: var(--bs-muted);
+}
+
+[data-bs-theme="dark"] .page-link {
+    background-color: var(--bs-surface);
+    color: var(--bs-text);
+    border-color: var(--bs-border);
+}
+
+[data-bs-theme="dark"] .page-item.active .page-link {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: #ffffff;
+}
+
+[data-bs-theme="dark"] .book-card:hover {
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-bs-theme="dark"] code {
+    color: #93c5fd;
 }
 
 /* Book card styling */
