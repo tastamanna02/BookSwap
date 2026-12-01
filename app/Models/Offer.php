@@ -180,6 +180,13 @@ final class Offer
                 $pdo->prepare("UPDATE books SET status = 'reserved' WHERE id = ?")->execute([$bookId]);
                 $pdo->prepare("UPDATE offers SET status = 'accepted' WHERE id = ?")->execute([$offerId]);
 
+                // Queue accepted purchase offer in buyer's wishlist (no duplicate per offer)
+                $pdo->prepare(
+                    "INSERT INTO wishlist (user_id, book_id, offer_id, status)
+                     SELECT ?, ?, ?, 'pending_purchase'
+                     WHERE NOT EXISTS (SELECT 1 FROM wishlist WHERE offer_id = ?)"
+                )->execute([$buyerId, $bookId, $offerId, $offerId]);
+
                 // Decline all other pending offers on this book
                 $pdo->prepare(
                     "UPDATE offers
@@ -281,6 +288,10 @@ final class Offer
                     self::lockBook($pdo, $bookId);
                     $pdo->prepare("UPDATE books SET status = 'available' WHERE id = ?")->execute([$bookId]);
                     $pdo->prepare("UPDATE offers SET status = 'cancelled' WHERE id = ?")->execute([$offerId]);
+                    $pdo->prepare(
+                        "UPDATE wishlist SET status = 'cancelled'
+                         WHERE offer_id = ? AND status = 'pending_purchase'"
+                    )->execute([$offerId]);
                     $msg = 'Accepted offer cancelled. The book is available again.';
                 } else {
                     throw new RuntimeException('This offer can no longer be cancelled.');

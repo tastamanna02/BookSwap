@@ -97,6 +97,11 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
                             </span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link<?= e($currentPage === 'wishlist.php' ? ' active fw-semibold' : '') ?>"
+                           aria-current="<?= e($currentPage === 'wishlist.php' ? 'page' : 'false') ?>"
+                           href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
+                    </li>
                     <?php if (Auth::isAdmin()): ?>
                         <li class="nav-item">
                             <a class="nav-link<?= e($currentPage === 'admin.php' ? ' active fw-semibold' : '') ?>"

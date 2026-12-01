@@ -208,3 +208,64 @@ CREATE TABLE IF NOT EXISTS reviews (
         FOREIGN KEY (reviewee_id) REFERENCES users(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 11. wishlist: accepted offers queued for buyer purchase
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS wishlist (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    book_id INT UNSIGNED NOT NULL,
+    offer_id INT UNSIGNED NULL DEFAULT NULL,
+    status ENUM('pending_purchase', 'purchased', 'cancelled') NOT NULL DEFAULT 'pending_purchase',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uniq_wishlist_offer (offer_id),
+    INDEX idx_wishlist_user_status (user_id, status),
+    INDEX idx_wishlist_book_id (book_id),
+
+    CONSTRAINT fk_wishlist_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_wishlist_book
+        FOREIGN KEY (book_id) REFERENCES books(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_wishlist_offer
+        FOREIGN KEY (offer_id) REFERENCES offers(id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 12. orders: checkout & payment records created from wishlist purchases
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS orders (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    wishlist_id INT UNSIGNED NULL DEFAULT NULL,
+    buyer_id INT UNSIGNED NOT NULL,
+    seller_id INT UNSIGNED NOT NULL,
+    book_id INT UNSIGNED NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_method ENUM('cash_on_meetup', 'bkash_manual', 'nagad_manual') NOT NULL,
+    payment_reference VARCHAR(100) NULL DEFAULT NULL,
+    status ENUM('awaiting_payment', 'paid', 'completed', 'cancelled') NOT NULL DEFAULT 'awaiting_payment',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uniq_orders_wishlist (wishlist_id),
+    INDEX idx_orders_buyer_status (buyer_id, status),
+    INDEX idx_orders_seller_status (seller_id, status),
+    INDEX idx_orders_book_id (book_id),
+
+    CONSTRAINT fk_orders_wishlist
+        FOREIGN KEY (wishlist_id) REFERENCES wishlist(id)
+        ON DELETE SET NULL,
+    CONSTRAINT fk_orders_buyer
+        FOREIGN KEY (buyer_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_orders_seller
+        FOREIGN KEY (seller_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_orders_book
+        FOREIGN KEY (book_id) REFERENCES books(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

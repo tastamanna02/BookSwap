@@ -82,8 +82,10 @@ $bookStats = Book::getStatsForOwner($userId);
 $completedSwaps = Swap::completedCount($userId);
 $ratingSummary = Review::summaryForUser($userId);
 $recentReviews = Review::forUser($userId, 5);
+$sellerOrders = Order::pendingForSeller($userId);
 
 $title = 'My Profile';
+$pageScripts = ['assets/js/orders.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -255,6 +257,54 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </div>
             <?php endif; ?>
         </div>
+
+        <?php if (!empty($sellerOrders) || Auth::isSeller()): ?>
+            <div class="card border-0 shadow-sm p-4 mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Pending Orders (Seller)</h2>
+                    <span class="badge bg-primary rounded-pill"><?= e((string) count($sellerOrders)) ?></span>
+                </div>
+                <?php if (empty($sellerOrders)): ?>
+                    <p class="text-muted small mb-0">No pending buyer orders right now.</p>
+                <?php else: ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($sellerOrders as $ord): ?>
+                            <div class="list-group-item px-0 py-3">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <div class="fw-bold"><?= e((string) $ord['book_title']) ?></div>
+                                        <div class="small text-muted">
+                                            Buyer: <strong><?= e((string) $ord['buyer_name']) ?></strong>
+                                            <?php if (!empty($ord['buyer_phone'])): ?>
+                                                &middot; <?= e((string) $ord['buyer_phone']) ?>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="small mt-1">
+                                            <span class="fw-semibold text-primary">&#2547;<?= e(number_format((float) $ord['amount'], 2)) ?></span>
+                                            &middot;
+                                            <span><?= e(Order::paymentMethodLabel((string) $ord['payment_method'])) ?></span>
+                                            <?php if (!empty($ord['payment_reference'])): ?>
+                                                &middot; TrxID: <code><?= e((string) $ord['payment_reference']) ?></code>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge <?= e(statusBadgeClass((string) $ord['status'])) ?>">
+                                            <?= e(ucfirst(str_replace('_', ' ', (string) $ord['status']))) ?>
+                                        </span>
+                                        <button type="button"
+                                                class="btn btn-sm btn-success js-complete-order"
+                                                data-order-id="<?= e((string) ((int) $ord['id'])) ?>">
+                                            Mark as completed
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 
