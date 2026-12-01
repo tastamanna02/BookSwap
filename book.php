@@ -222,12 +222,18 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 <h2 class="h5 fw-bold mb-3">Swap Options</h2>
 
                 <?php if (empty($myAvailableBooks)): ?>
-                    <p class="text-muted mb-3">
-                        You need at least one available book of your own to offer in exchange.
-                    </p>
-                    <div>
-                        <a href="<?= e(url('book-form.php')) ?>" class="btn btn-outline-primary btn-sm">+ List a Book</a>
-                    </div>
+                    <?php if (Auth::isSeller()): ?>
+                        <p class="text-muted mb-3">
+                            You need at least one available book of your own to offer in exchange.
+                        </p>
+                        <div>
+                            <a href="<?= e(url('book-form.php')) ?>" class="btn btn-outline-primary btn-sm">+ List a Book</a>
+                        </div>
+                    <?php else: ?>
+                        <p class="text-muted mb-0">
+                            Swapping requires a seller account with at least one listed book. You can buy this book above or switch to Seller in your <a href="<?= e(url('profile.php')) ?>">profile</a>.
+                        </p>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div id="swap-form-alert" class="d-none mb-3" role="alert"></div>
 

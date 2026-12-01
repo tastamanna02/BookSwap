@@ -30,6 +30,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $name = trim((string) ($_POST['name'] ?? ''));
         $rawPhone = (string) ($_POST['phone'] ?? '');
         $phoneCheck = User::validatePhone($rawPhone);
+        $newRole = null;
+        if (($user['role'] ?? '') !== 'admin' && isset($_POST['role']) && is_string($_POST['role'])) {
+            $candidateRole = trim($_POST['role']);
+            if (in_array($candidateRole, ['buyer', 'seller'], true)) {
+                $newRole = $candidateRole;
+            }
+        }
 
         if (empty($name) || mb_strlen($name) > 100) {
             $profileErrors[] = 'Name is required and must be 100 characters or fewer.';
@@ -39,7 +46,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         if (empty($profileErrors)) {
-            User::updateProfile($userId, $name, $phoneCheck['phone']);
+            User::updateProfile($userId, $name, $phoneCheck['phone'], $newRole);
             // Keep session copy synced if present; Auth::user() also reloads from DB on redirect
             $_SESSION['user_name'] = $name;
             flash('success', 'Profile updated successfully.');
@@ -171,6 +178,16 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     <label class="form-label">Email Address</label>
                     <input type="email" class="form-control" value="<?= e($user['email']) ?>" disabled>
                 </div>
+
+                <?php if (($user['role'] ?? '') !== 'admin'): ?>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Account Type</label>
+                        <select id="role" name="role" class="form-select">
+                            <option value="buyer" <?= ($user['role'] ?? '') === 'buyer' ? 'selected' : '' ?>>Buyer (browse &amp; send offers)</option>
+                            <option value="seller" <?= ($user['role'] ?? '') === 'seller' ? 'selected' : '' ?>>Seller (list books, sell &amp; swap)</option>
+                        </select>
+                    </div>
+                <?php endif; ?>
 
                 <button type="submit" name="update_profile" value="1" class="btn btn-primary">Save Profile</button>
             </form>

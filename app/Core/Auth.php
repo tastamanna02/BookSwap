@@ -60,12 +60,36 @@ class Auth
     }
 
     /**
+     * Return the logged-in user's role ('buyer', 'seller', or 'admin'), or 'guest'.
+     */
+    public static function role(): string
+    {
+        $user = self::user();
+        return $user !== null ? (string) ($user['role'] ?? 'buyer') : 'guest';
+    }
+
+    /**
      * Return true only when the logged-in user has the 'admin' role.
      */
     public static function isAdmin(): bool
     {
-        $user = self::user();
-        return $user !== null && ($user['role'] ?? 'user') === 'admin';
+        return self::role() === 'admin';
+    }
+
+    /**
+     * Return true when the logged-in user can list/sell books ('seller' or 'admin').
+     */
+    public static function isSeller(): bool
+    {
+        return in_array(self::role(), ['seller', 'admin'], true);
+    }
+
+    /**
+     * Return true when the logged-in user has the 'buyer' role.
+     */
+    public static function isBuyer(): bool
+    {
+        return self::role() === 'buyer';
     }
 
     /**
@@ -124,6 +148,19 @@ class Auth
     public static function requireGuest(): void
     {
         if (self::check()) {
+            redirect('index.php');
+        }
+    }
+
+    /**
+     * Require a seller (or admin) account to list/manage books.
+     */
+    public static function requireSeller(): void
+    {
+        self::requireLogin();
+
+        if (!self::isSeller()) {
+            flash('warning', 'Only seller accounts can list or manage books. Switch to Seller in your profile if needed.');
             redirect('index.php');
         }
     }

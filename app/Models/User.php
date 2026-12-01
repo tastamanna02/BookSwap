@@ -54,12 +54,13 @@ class User
     }
 
     /**
-     * Register a new student account with password_hash() and 'user' role.
+     * Register a new student account with password_hash() and 'buyer' or 'seller' role.
      */
-    public static function create(string $name, string $email, string $password): int
+    public static function create(string $name, string $email, string $password, string $role = 'buyer'): int
     {
         $pdo = Database::pdo();
         $hash = password_hash($password, PASSWORD_DEFAULT);
+        $safeRole = in_array($role, ['buyer', 'seller'], true) ? $role : 'buyer';
 
         $stmt = $pdo->prepare(
             'INSERT INTO users (name, email, password_hash, role)
@@ -69,7 +70,7 @@ class User
             trim($name),
             strtolower(trim($email)),
             $hash,
-            'user',
+            $safeRole,
         ]);
 
         return (int) $pdo->lastInsertId();
@@ -106,12 +107,17 @@ class User
     }
 
     /**
-     * Update a user's display name and optional phone number.
+     * Update a user's display name, optional phone number, and optional non-admin role.
      */
-    public static function updateProfile(int $id, string $name, ?string $phone = null): bool
+    public static function updateProfile(int $id, string $name, ?string $phone = null, ?string $role = null): bool
     {
         $pdo = Database::pdo();
         $cleanPhone = ($phone !== null && trim($phone) !== '') ? trim($phone) : null;
+        if ($role !== null && in_array($role, ['buyer', 'seller'], true)) {
+            $stmt = $pdo->prepare("UPDATE users SET name = ?, phone = ?, role = ? WHERE id = ? AND role <> 'admin'");
+            return $stmt->execute([trim($name), $cleanPhone, $role, $id]);
+        }
+
         $stmt = $pdo->prepare('UPDATE users SET name = ?, phone = ? WHERE id = ?');
 
         return $stmt->execute([trim($name), $cleanPhone, $id]);

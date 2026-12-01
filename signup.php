@@ -17,6 +17,7 @@ $errors = [];
 $old = [
     'name'  => '',
     'email' => '',
+    'role'  => 'buyer',
 ];
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -25,11 +26,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } else {
         $old['name'] = trim((string) ($_POST['name'] ?? ''));
         $old['email'] = trim((string) ($_POST['email'] ?? ''));
+        $old['role'] = trim((string) ($_POST['role'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
         $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
 
         if ($old['name'] === '' || mb_strlen($old['name']) > 100) {
             $errors[] = 'Full name is required and must be 100 characters or fewer.';
+        }
+
+        if (!in_array($old['role'], ['buyer', 'seller'], true)) {
+            $errors[] = 'Please choose whether you want to sign up as a Buyer or Seller.';
         }
 
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 150) {
@@ -45,12 +51,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         if (empty($errors)) {
-            $newId = User::create($old['name'], $old['email'], $password);
+            $newId = User::create($old['name'], $old['email'], $password, $old['role']);
             $newUser = User::find($newId);
             if ($newUser !== null) {
                 Auth::login($newUser);
-                flash('success', 'Welcome to BookSwap, ' . $newUser['name'] . '! Start by adding your first book.');
-                redirect('my-books.php');
+                if ($old['role'] === 'seller') {
+                    flash('success', 'Welcome to BookSwap, ' . $newUser['name'] . '! Start by listing your first book.');
+                    redirect('my-books.php');
+                }
+                flash('success', 'Welcome to BookSwap, ' . $newUser['name'] . '! Browse books and send offers.');
+                redirect('index.php');
             }
             $errors[] = 'Something went wrong, try again.';
         }
@@ -90,6 +100,38 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                            maxlength="100"
                            value="<?= e($old['name']) ?>">
                     <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <span class="form-label d-block">Account Type</span>
+                    <div class="row g-2" role="group" aria-label="Account type">
+                        <div class="col-6">
+                            <input type="radio"
+                                   class="btn-check"
+                                   name="role"
+                                   id="role_buyer"
+                                   value="buyer"
+                                   autocomplete="off"
+                                   <?= $old['role'] !== 'seller' ? 'checked' : '' ?>>
+                            <label class="btn btn-outline-primary w-100 text-start p-2 h-100" for="role_buyer">
+                                <span class="d-block fw-semibold">Buyer</span>
+                                <small class="text-muted">Browse &amp; send offers</small>
+                            </label>
+                        </div>
+                        <div class="col-6">
+                            <input type="radio"
+                                   class="btn-check"
+                                   name="role"
+                                   id="role_seller"
+                                   value="seller"
+                                   autocomplete="off"
+                                   <?= $old['role'] === 'seller' ? 'checked' : '' ?>>
+                            <label class="btn btn-outline-primary w-100 text-start p-2 h-100" for="role_seller">
+                                <span class="d-block fw-semibold">Seller</span>
+                                <small class="text-muted">List books &amp; swap</small>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-3">

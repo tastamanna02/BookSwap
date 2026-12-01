@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'bootstrap.php';
 
-Auth::requireLogin();
+Auth::requireSeller();
 
 $userId = (int) Auth::id();
 $bookId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);

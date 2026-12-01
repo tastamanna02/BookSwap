@@ -38,12 +38,12 @@ $assert = static function (bool $cond, string $msg): void {
 
 // Provision isolated test users (never touch real users such as id=1)
 $hash = password_hash('SuiteTest123!', PASSWORD_DEFAULT);
-$userStmt = $pdo->prepare("INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'user')");
-$userStmt->execute(['Suite Alice', 'suite-alice-' . uniqid() . '@test.local', $hash]);
+$userStmt = $pdo->prepare("INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)");
+$userStmt->execute(['Suite Alice', 'suite-alice-' . uniqid() . '@test.local', $hash, 'seller']);
 $aliceId = (int) $pdo->lastInsertId();
-$userStmt->execute(['Suite Bob', 'suite-bob-' . uniqid() . '@test.local', $hash]);
+$userStmt->execute(['Suite Bob', 'suite-bob-' . uniqid() . '@test.local', $hash, 'buyer']);
 $bobId = (int) $pdo->lastInsertId();
-$userStmt->execute(['Suite Carol', 'suite-carol-' . uniqid() . '@test.local', $hash]);
+$userStmt->execute(['Suite Carol', 'suite-carol-' . uniqid() . '@test.local', $hash, 'buyer']);
 $carolId = (int) $pdo->lastInsertId();
 
 try {

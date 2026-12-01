@@ -39,8 +39,13 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
         </div>
         <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
             <?php if ($currentUserId > 0): ?>
-                <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary">+ List a Book</a>
-                <a href="<?= e(url('my-books.php')) ?>" class="btn btn-outline-primary">My Books</a>
+                <?php if (Auth::isSeller()): ?>
+                    <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary">+ List a Book</a>
+                    <a href="<?= e(url('my-books.php')) ?>" class="btn btn-outline-primary">My Books</a>
+                <?php else: ?>
+                    <a href="<?= e(url('offers.php')) ?>" class="btn btn-primary">My Offers</a>
+                    <a href="<?= e(url('swaps.php')) ?>" class="btn btn-outline-primary">My Swaps</a>
+                <?php endif; ?>
             <?php else: ?>
                 <a href="<?= e(url('signup.php')) ?>" class="btn btn-primary">Create Account</a>
                 <a href="<?= e(url('login.php')) ?>" class="btn btn-outline-primary">Log In</a>

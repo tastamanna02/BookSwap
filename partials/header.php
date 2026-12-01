@@ -56,11 +56,13 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
                        href="<?= e(url('index.php')) ?>">Browse</a>
                 </li>
                 <?php if ($currentUser !== null): ?>
-                    <li class="nav-item">
-                        <a class="nav-link<?= e($currentPage === 'my-books.php' ? ' active fw-semibold' : '') ?>"
-                           aria-current="<?= e($currentPage === 'my-books.php' ? 'page' : 'false') ?>"
-                           href="<?= e(url('my-books.php')) ?>">My Books</a>
-                    </li>
+                    <?php if (Auth::isSeller()): ?>
+                        <li class="nav-item">
+                            <a class="nav-link<?= e($currentPage === 'my-books.php' ? ' active fw-semibold' : '') ?>"
+                               aria-current="<?= e($currentPage === 'my-books.php' ? 'page' : 'false') ?>"
+                               href="<?= e(url('my-books.php')) ?>">My Books</a>
+                        </li>
+                    <?php endif; ?>
                     <li class="nav-item">
                         <a class="nav-link<?= e($currentPage === 'swaps.php' ? ' active fw-semibold' : '') ?>"
                            aria-current="<?= e($currentPage === 'swaps.php' ? 'page' : 'false') ?>"
@@ -102,6 +104,10 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
                             <?= e($currentUser['name']) ?>
                             <?php if (Auth::isAdmin()): ?>
                                 <span class="badge bg-warning text-dark ms-1">Admin</span>
+                            <?php elseif (Auth::isSeller()): ?>
+                                <span class="badge bg-info text-dark ms-1">Seller</span>
+                            <?php else: ?>
+                                <span class="badge bg-secondary ms-1">Buyer</span>
                             <?php endif; ?>
                         </a>
                     </li>
