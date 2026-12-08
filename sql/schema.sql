@@ -328,3 +328,19 @@ CREATE TABLE IF NOT EXISTS notifications (
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 16. book_images: optional extra gallery images for new book listings
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS book_images (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    book_id INT UNSIGNED NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    sort_order TINYINT UNSIGNED NOT NULL DEFAULT 0,
+
+    INDEX idx_book_images_book_sort (book_id, sort_order, id),
+
+    CONSTRAINT fk_book_images_book
+        FOREIGN KEY (book_id) REFERENCES books(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

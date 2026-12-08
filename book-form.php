@@ -101,8 +101,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $errors[] = 'Description must be 2000 characters or fewer.';
         }
 
-        // Validate and move optional uploaded cover image
-        [$uploadedFilename, $uploadError] = Book::handleUpload($_FILES['image'] ?? []);
+        // Validate and move up to 3 uploaded images (finfo + getimagesize + 2 MB per file)
+        $rawFiles = $_FILES['images'] ?? ($_FILES['image'] ?? []);
+        [$uploadedFilenames, $uploadError] = Book::handleMultiUpload($rawFiles, 3);
         if ($uploadError !== null) {
             $errors[] = $uploadError;
         }
@@ -110,9 +111,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (empty($errors)) {
             $oldImage = $form['image'];
             $imageToSave = $oldImage;
+            $extraImages = [];
 
-            if ($uploadedFilename !== null) {
-                $imageToSave = $uploadedFilename;
+            if (!empty($uploadedFilenames)) {
+                $imageToSave = $uploadedFilenames[0];
+                $extraImages = array_slice($uploadedFilenames, 1);
             } elseif ($removeImage) {
                 $imageToSave = null;
             }
@@ -135,16 +138,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($imageToSave !== $oldImage) {
                     Book::deleteImage($oldImage);
                 }
+                Book::saveExtraImages((int) $bookId, $extraImages);
                 flash('success', 'Book updated successfully.');
             } else {
-                Book::create($userId, $payload);
+                $createdBookId = Book::create($userId, $payload);
+                Book::saveExtraImages($createdBookId, $extraImages);
                 flash('success', 'Your book has been listed for swaps!');
             }
 
             redirect('my-books.php');
         } else {
-            // Remove newly uploaded image if form validation failed
-            Book::deleteImage($uploadedFilename);
+            // Remove newly uploaded images if form validation failed
+            foreach ($uploadedFilenames as $uploadedName) {
+                Book::deleteImage($uploadedName);
+            }
         }
     }
 }
@@ -299,13 +306,14 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                     </div>
 
                     <div class="col-12">
-                        <label for="image" class="form-label">Cover Image <span class="text-muted small">(JPG, PNG, WebP, max 2 MB)</span></label>
+                        <label for="image" class="form-label">Book Images <span class="text-muted small">(JPG, PNG, WebP, max 2 MB each, up to 3 images)</span></label>
                         <input type="file"
                                id="image"
-                               name="image"
+                               name="images[]"
                                class="form-control"
                                data-max-mb="2"
-                               accept="image/jpeg,image/png,image/webp">
+                               accept="image/jpeg,image/png,image/webp"
+                               multiple>
                         <div class="invalid-feedback"></div>
 
                         <?php if ($isEdit && !empty($form['image'])): ?>

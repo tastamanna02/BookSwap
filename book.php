@@ -37,6 +37,16 @@ $myAvailableBooks = ($currentUserId !== null && !$isOwner && $isAvailable)
 $listedDate = date('M j, Y', strtotime((string) $book['created_at']));
 $ownerRating = Review::summaryForUser((int) $book['owner_id']);
 
+$galleryImages = [];
+if (!empty($book['image'])) {
+    $galleryImages[] = (string) $book['image'];
+}
+foreach (Book::imagesForBook($bookId) as $extraImg) {
+    if ($extraImg !== '' && !in_array($extraImg, $galleryImages, true)) {
+        $galleryImages[] = $extraImg;
+    }
+}
+
 $title = $book['title'];
 $pageScripts = ['assets/js/book.js', 'assets/js/buy.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
@@ -52,10 +62,27 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 <div class="row g-4">
     <div class="col-md-4">
         <div class="card border-0 shadow-sm p-3">
-            <?php if (!empty($book['image'])): ?>
-                <img src="<?= e(url('uploads/' . rawurlencode((string) $book['image']))) ?>"
+            <?php if (!empty($galleryImages)): ?>
+                <img id="book-main-cover"
+                     src="<?= e(url('uploads/' . rawurlencode($galleryImages[0]))) ?>"
                      class="book-detail-cover"
                      alt="<?= e($book['title']) ?>">
+                <?php if (count($galleryImages) > 1): ?>
+                    <div id="book-thumb-strip" class="d-flex flex-wrap gap-2 mt-2">
+                        <?php foreach ($galleryImages as $idx => $imgFile): ?>
+                            <?php $imgUrl = url('uploads/' . rawurlencode($imgFile)); ?>
+                            <button type="button"
+                                    class="btn p-0 rounded overflow-hidden js-book-thumb <?= $idx === 0 ? 'border border-2 border-primary' : 'border' ?>"
+                                    data-full-src="<?= e($imgUrl) ?>"
+                                    aria-label="View image <?= e((string) ($idx + 1)) ?>"
+                                    aria-pressed="<?= $idx === 0 ? 'true' : 'false' ?>">
+                                <img src="<?= e($imgUrl) ?>"
+                                     alt="<?= e($book['title']) ?> thumbnail <?= e((string) ($idx + 1)) ?>"
+                                     style="width: 56px; height: 70px; object-fit: cover; display: block;">
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             <?php else: ?>
                 <div class="book-cover-box rounded">
                     <div class="book-cover-placeholder fs-5"><?= e($book['title']) ?></div>

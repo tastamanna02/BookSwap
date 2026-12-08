@@ -8,6 +8,28 @@
 (function () {
     'use strict';
 
+    // Thumbnail gallery switcher on book.php (no page reload)
+    const mainCover = document.getElementById('book-main-cover');
+    const thumbStrip = document.getElementById('book-thumb-strip');
+    if (mainCover && thumbStrip) {
+        thumbStrip.addEventListener('click', function (event) {
+            const btn = event.target.closest('.js-book-thumb');
+            if (!btn) {
+                return;
+            }
+            const nextSrc = btn.getAttribute('data-full-src') || '';
+            if (nextSrc !== '') {
+                mainCover.src = nextSrc;
+                thumbStrip.querySelectorAll('.js-book-thumb').forEach(function (other) {
+                    const isActive = (other === btn);
+                    other.classList.toggle('border-2', isActive);
+                    other.classList.toggle('border-primary', isActive);
+                    other.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                });
+            }
+        });
+    }
+
     const swapForm = document.getElementById('swap-form');
     if (!swapForm) {
         return;

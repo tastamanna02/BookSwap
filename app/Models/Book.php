@@ -445,6 +445,111 @@ class Book
     }
 
     /**
+     * Validate and save up to $maxFiles uploaded images (reusing handleUpload).
+     *
+     * @return array{0: array<int, string>, 1: ?string}
+     */
+    public static function handleMultiUpload(array $files, int $maxFiles = 3): array
+    {
+        if (empty($files) || !isset($files['name'])) {
+            return [[], null];
+        }
+
+        // Normalize single-file or multi-file $_FILES shape into a list
+        $normalized = [];
+        if (is_array($files['name'])) {
+            $count = count($files['name']);
+            for ($i = 0; $i < $count; $i++) {
+                $err = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+                if ($err === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                $normalized[] = [
+                    'name'     => $files['name'][$i] ?? '',
+                    'type'     => $files['type'][$i] ?? '',
+                    'tmp_name' => $files['tmp_name'][$i] ?? '',
+                    'error'    => $err,
+                    'size'     => $files['size'][$i] ?? 0,
+                ];
+            }
+        } else {
+            if (($files['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $normalized[] = $files;
+            }
+        }
+
+        if (empty($normalized)) {
+            return [[], null];
+        }
+
+        if (count($normalized) > $maxFiles) {
+            return [[], 'You can upload at most ' . $maxFiles . ' images per book.'];
+        }
+
+        $saved = [];
+        foreach ($normalized as $single) {
+            [$filename, $error] = self::handleUpload($single);
+            if ($error !== null) {
+                foreach ($saved as $toDelete) {
+                    self::deleteImage($toDelete);
+                }
+                return [[], $error];
+            }
+            if ($filename !== null) {
+                $saved[] = $filename;
+            }
+        }
+
+        return [$saved, null];
+    }
+
+    /**
+     * Fetch extra gallery image filenames for a book ordered by sort_order.
+     *
+     * @return array<int, string>
+     */
+    public static function imagesForBook(int $bookId): array
+    {
+        $stmt = Database::pdo()->prepare(
+            'SELECT filename
+             FROM book_images
+             WHERE book_id = ?
+             ORDER BY sort_order ASC, id ASC'
+        );
+        $stmt->execute([$bookId]);
+        return array_values(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
+    /**
+     * Store extra gallery filenames in book_images for a book.
+     *
+     * @param array<int, string> $filenames
+     */
+    public static function saveExtraImages(int $bookId, array $filenames): void
+    {
+        if ($bookId <= 0 || empty($filenames)) {
+            return;
+        }
+
+        $pdo = Database::pdo();
+        $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM book_images WHERE book_id = ?');
+        $maxStmt->execute([$bookId]);
+        $sortOrder = (int) $maxStmt->fetchColumn();
+
+        $ins = $pdo->prepare(
+            'INSERT INTO book_images (book_id, filename, sort_order) VALUES (?, ?, ?)'
+        );
+        foreach ($filenames as $filename) {
+            $clean = basename(trim((string) $filename));
+            if ($clean === '') {
+                continue;
+            }
+            $sortOrder++;
+            $ins->execute([$bookId, $clean, $sortOrder]);
+        }
+    }
+
+    /**
      * Safely remove an uploaded image file from uploads/.
      */
     public static function deleteImage(?string $name): void
