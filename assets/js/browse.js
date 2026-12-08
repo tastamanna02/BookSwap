@@ -10,7 +10,8 @@
 
     const form = document.getElementById('search-form');
     const qInput = document.getElementById('q');
-    const categorySelect = document.getElementById('category');
+    const categoryInput = document.getElementById('category');
+    const categoryChipsEl = document.getElementById('category-chips');
     const priceMaxInput = document.getElementById('price_max');
     const swapOnlyCheckbox = document.getElementById('swap_only');
     const sortSelect = document.getElementById('sort');
@@ -259,53 +260,22 @@
         if (!items || items.length === 0) {
             const col = document.createElement('div');
             col.className = 'col-12';
-            const box = document.createElement('div');
-            box.className = 'card border-0 shadow-sm p-5 text-center text-muted';
-
-            const iconWrap = document.createElement('div');
-            iconWrap.className = 'mb-2 text-primary';
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('width', '36');
-            svg.setAttribute('height', '36');
-            svg.setAttribute('viewBox', '0 0 16 16');
-            svg.setAttribute('fill', 'currentColor');
-            svg.setAttribute('aria-hidden', 'true');
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('d', 'M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z');
-            svg.appendChild(path);
-            iconWrap.appendChild(svg);
-            box.appendChild(iconWrap);
-
-            const msg = document.createElement('p');
-            msg.className = 'mb-2 fw-semibold text-dark';
-            msg.textContent = 'No books match your search';
-            box.appendChild(msg);
-
-            const sub = document.createElement('p');
-            sub.className = 'small mb-3';
-            sub.textContent = 'Try adjusting your keywords, price limit, or category.';
-            box.appendChild(sub);
-
-            const clearBtnWrap = document.createElement('div');
-            const clearBtn = document.createElement('button');
-            clearBtn.type = 'button';
-            clearBtn.className = 'btn btn-outline-primary btn-sm';
-            clearBtn.textContent = 'Clear filters';
-            clearBtn.addEventListener('click', function () {
-                if (qInput) qInput.value = '';
-                if (categorySelect) categorySelect.value = '0';
-                if (priceMaxInput) priceMaxInput.value = '';
-                if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
-                if (sortSelect) sortSelect.value = 'newest';
-                if (aiQueryInput) aiQueryInput.value = '';
-                syncPriceMaxDisabled();
-                clearAiChips();
-                loadBooks(1, false);
+            BookSwap.renderEmptyState(col, {
+                title: 'No books match your search',
+                message: 'Try adjusting your keywords, price limit, or category.',
+                ctaText: 'Clear filters',
+                onCtaClick: function () {
+                    if (qInput) qInput.value = '';
+                    setActiveCategoryChip(0);
+                    if (priceMaxInput) priceMaxInput.value = '';
+                    if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
+                    if (sortSelect) sortSelect.value = 'newest';
+                    if (aiQueryInput) aiQueryInput.value = '';
+                    syncPriceMaxDisabled();
+                    clearAiChips();
+                    loadBooks(1, false);
+                },
             });
-            clearBtnWrap.appendChild(clearBtn);
-            box.appendChild(clearBtnWrap);
-
-            col.appendChild(box);
             gridEl.appendChild(col);
             return;
         }
@@ -394,11 +364,11 @@
         if (countEl) {
             countEl.textContent = 'Loading books...';
         }
-        renderSkeleton(4);
+        renderSkeleton(8);
 
         const params = new URLSearchParams();
         const qVal = qInput ? qInput.value.trim() : '';
-        const catVal = categorySelect ? Number(categorySelect.value || '0') : 0;
+        const catVal = getActiveCategoryId();
         const priceMaxVal = priceMaxInput ? priceMaxInput.value.trim() : '';
         const isSwapOnly = Boolean(swapOnlyCheckbox && swapOnlyCheckbox.checked);
         const sortVal = sortSelect ? sortSelect.value : 'newest';
@@ -458,30 +428,30 @@
 
     function renderSkeleton(count) {
         gridEl.replaceChildren();
-        const total = Math.max(1, Number(count || 4));
+        const total = Math.max(1, Number(count || 8));
         for (let i = 0; i < total; i++) {
             const col = document.createElement('div');
             col.className = 'col-sm-6 col-lg-4 col-xl-3';
 
             const card = document.createElement('div');
-            card.className = 'card h-100 shadow-sm book-card placeholder-glow';
+            card.className = 'card h-100 shadow-sm book-card';
             card.setAttribute('aria-hidden', 'true');
 
             const cover = document.createElement('div');
-            cover.className = 'book-cover-box placeholder w-100';
+            cover.className = 'book-cover-box skeleton-box w-100';
             card.appendChild(cover);
 
             const body = document.createElement('div');
             body.className = 'card-body d-flex flex-column gap-2';
 
             const line1 = document.createElement('span');
-            line1.className = 'placeholder col-7 rounded';
+            line1.className = 'skeleton-box skeleton-line w-75';
             const line2 = document.createElement('span');
-            line2.className = 'placeholder col-5 rounded';
+            line2.className = 'skeleton-box skeleton-line w-50';
             const line3 = document.createElement('span');
-            line3.className = 'placeholder col-4 rounded';
+            line3.className = 'skeleton-box skeleton-line w-25';
             const btnLine = document.createElement('span');
-            btnLine.className = 'placeholder col-12 rounded py-3 mt-auto';
+            btnLine.className = 'skeleton-box skeleton-btn w-100 mt-auto';
 
             body.appendChild(line1);
             body.appendChild(line2);
@@ -547,9 +517,7 @@
         if (qInput) {
             qInput.value = filters.q ? String(filters.q) : '';
         }
-        if (categorySelect) {
-            categorySelect.value = filters.category_id ? String(filters.category_id) : '0';
-        }
+        setActiveCategoryChip(filters.category_id ? Number(filters.category_id) : 0);
         if (swapOnlyCheckbox) {
             swapOnlyCheckbox.checked = Boolean(filters.swap_only);
         }
@@ -584,7 +552,7 @@
         if (countEl) {
             countEl.textContent = 'Searching with AI...';
         }
-        renderSkeleton(4);
+        renderSkeleton(8);
 
         const result = await api('api/ai-search.php', {
             method: 'POST',
@@ -631,9 +599,7 @@
         if (qInput) {
             qInput.value = query.slice(0, 100);
         }
-        if (categorySelect) {
-            categorySelect.value = '0';
-        }
+        setActiveCategoryChip(0);
         if (swapOnlyCheckbox) {
             swapOnlyCheckbox.checked = false;
         }
@@ -646,6 +612,32 @@
             showAlert(result.message, 'warning');
         }
         await loadBooks(1, false);
+    }
+
+    function getActiveCategoryId() {
+        if (categoryChipsEl) {
+            const activeChip = categoryChipsEl.querySelector('.category-chip.active');
+            if (activeChip) {
+                return Number(activeChip.getAttribute('data-id') || '0');
+            }
+        }
+        return categoryInput ? Number(categoryInput.value || '0') : 0;
+    }
+
+    function setActiveCategoryChip(catId) {
+        const targetId = Math.max(0, Number(catId) || 0);
+        if (categoryInput) {
+            categoryInput.value = String(targetId);
+        }
+        if (categoryChipsEl) {
+            categoryChipsEl.querySelectorAll('.category-chip').forEach(function (chip) {
+                const isMatch = Number(chip.getAttribute('data-id') || '0') === targetId;
+                chip.classList.toggle('btn-primary', isMatch);
+                chip.classList.toggle('active', isMatch);
+                chip.classList.toggle('btn-outline-secondary', !isMatch);
+                chip.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+            });
+        }
     }
 
     function syncPriceMaxDisabled() {
@@ -676,8 +668,13 @@
         priceMaxInput.addEventListener('change', scheduleDebouncedFilter);
     }
 
-    if (categorySelect) {
-        categorySelect.addEventListener('change', function () {
+    if (categoryChipsEl) {
+        categoryChipsEl.addEventListener('click', function (event) {
+            const chip = event.target.closest('.category-chip');
+            if (!chip) {
+                return;
+            }
+            setActiveCategoryChip(Number(chip.getAttribute('data-id') || '0'));
             clearTimeout(debounceTimer);
             loadBooks(1, false);
         });

@@ -577,6 +577,69 @@ window.BookSwap = {
                 return 'bg-secondary';
         }
     },
+
+    /**
+     * Render a standardized empty-state card (icon + heading + text + CTA) safely without innerHTML.
+     */
+    renderEmptyState: function (container, opts) {
+        if (!container) {
+            return;
+        }
+        const cfg = opts || {};
+        const card = document.createElement('div');
+        card.className = 'card border-0 shadow-sm p-5 text-center';
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'empty-state-icon mx-auto mb-3';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '28');
+        svg.setAttribute('height', '28');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('fill', 'currentColor');
+        svg.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute(
+            'd',
+            cfg.iconPath || 'M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687z'
+        );
+        svg.appendChild(path);
+        iconWrap.appendChild(svg);
+        card.appendChild(iconWrap);
+
+        const heading = document.createElement('h2');
+        heading.className = 'h5 fw-bold mb-2';
+        heading.textContent = String(cfg.title || 'Nothing here yet');
+        card.appendChild(heading);
+
+        if (cfg.message) {
+            const p = document.createElement('p');
+            p.className = 'text-muted mb-3';
+            p.textContent = String(cfg.message);
+            card.appendChild(p);
+        }
+
+        if (cfg.ctaText) {
+            const ctaWrap = document.createElement('div');
+            if (typeof cfg.onCtaClick === 'function') {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-primary';
+                btn.textContent = String(cfg.ctaText);
+                btn.addEventListener('click', cfg.onCtaClick);
+                ctaWrap.appendChild(btn);
+            } else if (cfg.ctaHref) {
+                const a = document.createElement('a');
+                a.className = 'btn btn-primary';
+                a.href = String(cfg.ctaHref);
+                a.textContent = String(cfg.ctaText);
+                ctaWrap.appendChild(a);
+            }
+            card.appendChild(ctaWrap);
+        }
+
+        container.replaceChildren(card);
+    },
 };
 
 // (7) Light/dark theme toggle respecting prefers-color-scheme

@@ -252,11 +252,16 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 </div>
 
 <?php if (empty($allSwaps)): ?>
-    <div class="card border-0 shadow-sm p-5 text-center text-muted">
-        <h2 class="h5 text-dark mb-2">No swaps yet</h2>
-        <p class="mb-3">Browse books listed by other students and propose your first book-for-book exchange.</p>
+    <div class="card border-0 shadow-sm p-5 text-center">
+        <div class="empty-state-icon mx-auto mb-3">
+            <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"/>
+            </svg>
+        </div>
+        <h2 class="h5 fw-bold mb-2">No swaps yet</h2>
+        <p class="text-muted mb-3">Browse books listed by other students and propose your first book-for-book exchange.</p>
         <div>
-            <a href="<?= e(url('index.php')) ?>" class="btn btn-primary btn-sm">Browse Available Books</a>
+            <a href="<?= e(url('index.php')) ?>" class="btn btn-primary">Browse Books</a>
         </div>
     </div>
 <?php else: ?>

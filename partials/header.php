@@ -69,13 +69,16 @@ $unreadNotifications = $currentUser !== null ? Notification::unreadCount((int) $
                        href="<?= e(url('index.php')) ?>">Browse</a>
                 </li>
                 <?php if ($currentUser !== null): ?>
-                    <?php if (Auth::isSeller()): ?>
-                        <li class="nav-item">
-                            <a class="nav-link<?= e($currentPage === 'my-books.php' ? ' active fw-semibold' : '') ?>"
-                               aria-current="<?= e($currentPage === 'my-books.php' ? 'page' : 'false') ?>"
-                               href="<?= e(url('my-books.php')) ?>">My Books</a>
-                        </li>
-                    <?php endif; ?>
+                    <?php
+                    $morePages = ['wishlist.php', 'saved-books.php'];
+                    if (Auth::isSeller()) {
+                        $morePages[] = 'my-books.php';
+                    }
+                    if (Auth::isAdmin()) {
+                        $morePages[] = 'admin.php';
+                    }
+                    $moreActive = in_array($currentPage, $morePages, true);
+                    ?>
                     <li class="nav-item">
                         <a class="nav-link<?= e($currentPage === 'swaps.php' ? ' active fw-semibold' : '') ?>"
                            aria-current="<?= e($currentPage === 'swaps.php' ? 'page' : 'false') ?>"
@@ -98,23 +101,41 @@ $unreadNotifications = $currentUser !== null ? Notification::unreadCount((int) $
                             </span>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link<?= e($currentPage === 'wishlist.php' ? ' active fw-semibold' : '') ?>"
-                           aria-current="<?= e($currentPage === 'wishlist.php' ? 'page' : 'false') ?>"
-                           href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle<?= e($moreActive ? ' active fw-semibold' : '') ?>"
+                           href="#"
+                           id="navMoreDropdown"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">More</a>
+                        <ul class="dropdown-menu" aria-labelledby="navMoreDropdown">
+                            <?php if (Auth::isSeller()): ?>
+                                <li>
+                                    <a class="dropdown-item<?= e($currentPage === 'my-books.php' ? ' active fw-semibold' : '') ?>"
+                                       aria-current="<?= e($currentPage === 'my-books.php' ? 'page' : 'false') ?>"
+                                       href="<?= e(url('my-books.php')) ?>">My Books</a>
+                                </li>
+                            <?php endif; ?>
+                            <li>
+                                <a class="dropdown-item<?= e($currentPage === 'wishlist.php' ? ' active fw-semibold' : '') ?>"
+                                   aria-current="<?= e($currentPage === 'wishlist.php' ? 'page' : 'false') ?>"
+                                   href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item<?= e($currentPage === 'saved-books.php' ? ' active fw-semibold' : '') ?>"
+                                   aria-current="<?= e($currentPage === 'saved-books.php' ? 'page' : 'false') ?>"
+                                   href="<?= e(url('saved-books.php')) ?>">Saved Books</a>
+                            </li>
+                            <?php if (Auth::isAdmin()): ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item<?= e($currentPage === 'admin.php' ? ' active fw-semibold' : '') ?>"
+                                       aria-current="<?= e($currentPage === 'admin.php' ? 'page' : 'false') ?>"
+                                       href="<?= e(url('admin.php')) ?>">Admin</a>
+                                </li>
+                            <?php endif; ?>
+                        </ul>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link<?= e($currentPage === 'saved-books.php' ? ' active fw-semibold' : '') ?>"
-                           aria-current="<?= e($currentPage === 'saved-books.php' ? 'page' : 'false') ?>"
-                           href="<?= e(url('saved-books.php')) ?>">Saved Books</a>
-                    </li>
-                    <?php if (Auth::isAdmin()): ?>
-                        <li class="nav-item">
-                            <a class="nav-link<?= e($currentPage === 'admin.php' ? ' active fw-semibold' : '') ?>"
-                               aria-current="<?= e($currentPage === 'admin.php' ? 'page' : 'false') ?>"
-                               href="<?= e(url('admin.php')) ?>">Admin</a>
-                        </li>
-                    <?php endif; ?>
                     <li class="nav-item dropdown" id="nav-notifications">
                         <button type="button"
                                 id="notifications-bell-btn"

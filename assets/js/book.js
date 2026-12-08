@@ -30,6 +30,19 @@
         });
     }
 
+    // Cover image lightbox modal on book.php
+    const zoomBtn = document.getElementById('book-cover-zoom-btn');
+    const coverModalEl = document.getElementById('bookCoverModal');
+    const lightboxImg = document.getElementById('book-lightbox-img');
+    if (zoomBtn && mainCover && coverModalEl && lightboxImg) {
+        zoomBtn.addEventListener('click', function () {
+            lightboxImg.src = mainCover.src;
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(coverModalEl).show();
+            }
+        });
+    }
+
     const swapForm = document.getElementById('swap-form');
     if (!swapForm) {
         return;

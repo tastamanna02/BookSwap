@@ -63,10 +63,16 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     <div class="col-md-4">
         <div class="card border-0 shadow-sm p-3">
             <?php if (!empty($galleryImages)): ?>
-                <img id="book-main-cover"
-                     src="<?= e(url('uploads/' . rawurlencode($galleryImages[0]))) ?>"
-                     class="book-detail-cover"
-                     alt="<?= e($book['title']) ?>">
+                <button type="button"
+                        id="book-cover-zoom-btn"
+                        class="btn p-0 border-0 w-100 text-start"
+                        style="cursor: zoom-in;"
+                        aria-label="Zoom book cover image">
+                    <img id="book-main-cover"
+                         src="<?= e(url('uploads/' . rawurlencode($galleryImages[0]))) ?>"
+                         class="book-detail-cover"
+                         alt="<?= e($book['title']) ?>">
+                </button>
                 <?php if (count($galleryImages) > 1): ?>
                     <div id="book-thumb-strip" class="d-flex flex-wrap gap-2 mt-2">
                         <?php foreach ($galleryImages as $idx => $imgFile): ?>
@@ -295,5 +301,25 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
         <?php endif; ?>
     </div>
 </div>
+
+<?php if (!empty($galleryImages)): ?>
+<div class="modal fade" id="bookCoverModal" tabindex="-1" aria-labelledby="bookCoverModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h6 fw-bold mb-0" id="bookCoverModalLabel"><?= e($book['title']) ?></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-3">
+                <img id="book-lightbox-img"
+                     src="<?= e(url('uploads/' . rawurlencode($galleryImages[0]))) ?>"
+                     alt="<?= e($book['title']) ?>"
+                     class="img-fluid rounded mx-auto d-block"
+                     style="max-height: 80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'footer.php'; ?>

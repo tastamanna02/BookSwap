@@ -292,6 +292,28 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     </div>
 </div>
 
+<?php if (empty($allOffers)): ?>
+    <div class="card border-0 shadow-sm p-5 text-center">
+        <div class="empty-state-icon mx-auto mb-3">
+            <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M2 2a1 1 0 0 1 1-1h4.586a1 1 0 0 1 .707.293l7 7a1 1 0 0 1 0 1.414l-4.586 4.586a1 1 0 0 1-1.414 0l-7-7A1 1 0 0 1 2 6.586zm3.5 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>
+            </svg>
+        </div>
+        <h2 class="h5 fw-bold mb-2">No offers yet</h2>
+        <p class="text-muted mb-3">
+            <?= Auth::isSeller()
+                ? 'List a book for sale or browse books from other students to make an offer.'
+                : 'Browse available books and send your first purchase offer to a seller.' ?>
+        </p>
+        <div>
+            <?php if (Auth::isSeller()): ?>
+                <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary">List a Book</a>
+            <?php else: ?>
+                <a href="<?= e(url('index.php')) ?>" class="btn btn-primary">Browse Books</a>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php else: ?>
 <ul class="nav nav-pills mb-4 gap-2" id="offers-tabs" role="tablist">
     <li class="nav-item" role="presentation">
         <button class="nav-link active"
@@ -392,6 +414,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
         <?php endif; ?>
     </div>
 </div>
+<?php endif; ?>
 
 <!-- Confirm Action Modal -->
 <div class="modal fade" id="confirmOfferModal" tabindex="-1" aria-labelledby="confirmOfferModalLabel" aria-hidden="true">

@@ -200,6 +200,73 @@ a,
     color: #93c5fd;
 }
 
+/* Hero banner gradient using theme tokens (light & dark mode aware) */
+.hero-card {
+    background: linear-gradient(
+        135deg,
+        var(--bs-surface) 0%,
+        var(--bs-surface-alt) 62%,
+        rgba(var(--bs-primary-rgb), 0.14) 100%
+    ) !important;
+    border-color: var(--bs-border) !important;
+    border-radius: var(--bs-radius-lg);
+}
+
+.hero-illustration {
+    color: var(--bs-primary-text);
+    flex-shrink: 0;
+}
+
+/* Theme-aware skeleton loading shimmer */
+@keyframes bookswap-skeleton-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton-box {
+    display: block;
+    background: linear-gradient(
+        90deg,
+        var(--bs-surface-alt) 25%,
+        rgba(var(--bs-primary-rgb), 0.14) 50%,
+        var(--bs-surface-alt) 75%
+    );
+    background-size: 200% 100%;
+    animation: bookswap-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-line {
+    height: 0.85rem;
+    border-radius: var(--bs-radius);
+}
+
+.skeleton-btn {
+    height: 31px;
+    border-radius: var(--bs-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-box {
+        animation: none;
+    }
+}
+
+/* Shared empty-state icon container */
+.empty-state-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--bs-surface-alt);
+    color: var(--bs-primary-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 /* Book card styling */
 .book-card {
     transition: transform var(--bs-transition), box-shadow var(--bs-transition);

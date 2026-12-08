@@ -30,28 +30,43 @@ $pageScript = 'assets/js/browse.js';
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
-<section class="p-3 p-md-5 mb-4 rounded-3 bg-white border shadow-sm">
+<section class="p-3 p-md-5 mb-4 rounded-3 bg-white border shadow-sm hero-card">
     <div class="row align-items-center g-3">
-        <div class="col-lg-8">
+        <div class="col-lg-7">
             <h1 class="h2 fw-bold text-primary mb-2">Swap Textbooks &amp; Novels with Fellow Students</h1>
             <p class="text-muted mb-0">
                 List books you have finished reading, browse what other students offer, and arrange
                 a free book-for-book exchange. A swap completes only when both students confirm.
             </p>
         </div>
-        <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
-            <?php if ($currentUserId > 0): ?>
-                <?php if (Auth::isSeller()): ?>
-                    <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary">+ List a Book</a>
-                    <a href="<?= e(url('my-books.php')) ?>" class="btn btn-outline-primary">My Books</a>
+        <div class="col-lg-5 d-flex flex-wrap align-items-center gap-3 justify-content-lg-end">
+            <div class="d-flex flex-wrap gap-2">
+                <?php if ($currentUserId > 0): ?>
+                    <?php if (Auth::isSeller()): ?>
+                        <a href="<?= e(url('book-form.php')) ?>" class="btn btn-primary">+ List a Book</a>
+                        <a href="<?= e(url('my-books.php')) ?>" class="btn btn-outline-primary">My Books</a>
+                    <?php else: ?>
+                        <a href="<?= e(url('offers.php')) ?>" class="btn btn-primary">My Offers</a>
+                        <a href="<?= e(url('swaps.php')) ?>" class="btn btn-outline-primary">My Swaps</a>
+                    <?php endif; ?>
                 <?php else: ?>
-                    <a href="<?= e(url('offers.php')) ?>" class="btn btn-primary">My Offers</a>
-                    <a href="<?= e(url('swaps.php')) ?>" class="btn btn-outline-primary">My Swaps</a>
+                    <a href="<?= e(url('signup.php')) ?>" class="btn btn-primary">Create Account</a>
+                    <a href="<?= e(url('login.php')) ?>" class="btn btn-outline-primary">Log In</a>
                 <?php endif; ?>
-            <?php else: ?>
-                <a href="<?= e(url('signup.php')) ?>" class="btn btn-primary">Create Account</a>
-                <a href="<?= e(url('login.php')) ?>" class="btn btn-outline-primary">Log In</a>
-            <?php endif; ?>
+            </div>
+            <svg class="d-none d-lg-block hero-illustration"
+                 width="84"
+                 height="84"
+                 viewBox="0 0 84 84"
+                 fill="none"
+                 aria-hidden="true">
+                <rect x="12" y="52" width="60" height="14" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
+                <line x1="22" y1="59" x2="54" y2="59" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <rect x="16" y="34" width="52" height="14" rx="3" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2"/>
+                <line x1="26" y1="41" x2="52" y2="41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <rect x="20" y="16" width="44" height="14" rx="3" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2"/>
+                <line x1="29" y1="23" x2="48" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
         </div>
     </div>
 </section>
@@ -99,17 +114,6 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                    <?= $swapOnly ? 'disabled' : '' ?>>
         </div>
         <div class="col-6 col-md-3">
-            <label for="category" class="form-label small fw-semibold mb-1">Category</label>
-            <select id="category" name="category" class="form-select">
-                <option value="0">All Categories</option>
-                <?php foreach ($categories as $cat): ?>
-                    <option value="<?= e((string) $cat['id']) ?>" <?= $categoryId === (int) $cat['id'] ? 'selected' : '' ?>>
-                        <?= e($cat['name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
             <label for="sort" class="form-label small fw-semibold mb-1">Sort</label>
             <select id="sort" name="sort" class="form-select">
                 <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest first</option>
@@ -130,8 +134,28 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 </label>
             </div>
         </div>
-        <div class="col-6 col-md d-grid">
+        <div class="col-12 col-md d-grid">
             <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+        <div class="col-12 pt-1">
+            <input type="hidden" id="category" name="category" value="<?= e((string) $categoryId) ?>">
+            <div id="category-chips" class="d-flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+                <button type="button"
+                        class="btn btn-sm rounded-pill category-chip <?= $categoryId === 0 ? 'btn-primary active' : 'btn-outline-secondary' ?>"
+                        data-id="0"
+                        aria-pressed="<?= $categoryId === 0 ? 'true' : 'false' ?>">
+                    All
+                </button>
+                <?php foreach ($categories as $cat): ?>
+                    <?php $catIdInt = (int) $cat['id']; ?>
+                    <button type="button"
+                            class="btn btn-sm rounded-pill category-chip <?= $categoryId === $catIdInt ? 'btn-primary active' : 'btn-outline-secondary' ?>"
+                            data-id="<?= e((string) $catIdInt) ?>"
+                            aria-pressed="<?= $categoryId === $catIdInt ? 'true' : 'false' ?>">
+                        <?= e($cat['name']) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </form>
