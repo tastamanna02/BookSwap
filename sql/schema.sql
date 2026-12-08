@@ -269,3 +269,24 @@ CREATE TABLE IF NOT EXISTS orders (
         FOREIGN KEY (book_id) REFERENCES books(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 13. swap_messages: per-swap negotiation & meetup chat messages
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS swap_messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    swap_id INT UNSIGNED NOT NULL,
+    sender_id INT UNSIGNED NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_swap_messages_swap_id (swap_id, id),
+    INDEX idx_swap_messages_sender_created (sender_id, created_at),
+
+    CONSTRAINT fk_swap_messages_swap
+        FOREIGN KEY (swap_id) REFERENCES swap_requests(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_swap_messages_sender
+        FOREIGN KEY (sender_id) REFERENCES users(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

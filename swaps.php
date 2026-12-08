@@ -181,6 +181,15 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId, $my
                         Cancel
                     </button>
                 <?php endif; ?>
+                <?php if ($status === 'pending' || $status === 'accepted'): ?>
+                    <button type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            data-swap-chat="<?= e((string) $swapId) ?>"
+                            data-swap-title="<?= e($giveBook . ' <-> ' . $getBook) ?>"
+                            data-swap-with="<?= e($otherName) ?>">
+                        Messages
+                    </button>
+                <?php endif; ?>
             </div>
 
             <?php if ($group === 'history' && $status === 'completed'): ?>
@@ -225,7 +234,7 @@ $renderSwapCard = static function (array $swap, string $group) use ($userId, $my
 };
 
 $title = 'My Swaps';
-$pageScripts = ['assets/js/swaps.js', 'assets/js/review.js'];
+$pageScripts = ['assets/js/swaps.js', 'assets/js/swap-chat.js', 'assets/js/review.js'];
 require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -309,5 +318,33 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
         </div>
     </div>
 <?php endif; ?>
+
+<!-- Swap Negotiation Chat Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="swapChatOffcanvas" aria-labelledby="swapChatTitle">
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h2 class="offcanvas-title h5 mb-0" id="swapChatTitle">Swap Messages</h2>
+            <div class="small text-muted" id="swapChatSubtitle"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-3">
+        <div id="swapChatError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+        <div id="swapChatMessages" class="flex-grow-1 overflow-auto pe-1 mb-3" style="min-height: 200px;"></div>
+        <form id="swapChatForm" class="border-top pt-3" novalidate>
+            <div class="mb-2">
+                <label for="swapChatInput" class="visually-hidden">Message</label>
+                <textarea id="swapChatInput"
+                          class="form-control form-control-sm"
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Write a message... (Enter to send, Shift+Enter for new line)"></textarea>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" id="swapChatSendBtn" class="btn btn-primary btn-sm">Send</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <?php require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
