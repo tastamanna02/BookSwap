@@ -471,7 +471,8 @@ class Book
         int $page = 1,
         int $perPage = 8,
         ?float $priceMax = null,
-        bool $swapOnly = false
+        bool $swapOnly = false,
+        string $sort = 'newest'
     ): array {
         $pdo = Database::pdo();
 
@@ -524,17 +525,32 @@ class Book
         $page = max(1, min($page, $pages));
         $offset = ($page - 1) * $perPage;
 
-        // 3. Fetch paginated items with owner name and category name joined
+        $orderSql = match ($sort) {
+            'price_asc'  => '(b.price IS NULL) ASC, b.price ASC, b.id DESC',
+            'price_desc' => '(b.price IS NULL) ASC, b.price DESC, b.id DESC',
+            default      => 'b.created_at DESC, b.id DESC',
+        };
+
+        // 3. Fetch paginated items with owner name, category name, and owner rating summary
         $selectSql = "SELECT b.id, b.owner_id, b.category_id, b.title, b.author,
                              b.book_condition, b.description, b.image, b.status,
                              b.price, b.price_type, b.created_at,
                              u.name AS owner_name,
-                             COALESCE(c.name, 'Uncategorized') AS category_name
+                             COALESCE(c.name, 'Uncategorized') AS category_name,
+                             r.owner_rating_avg,
+                             COALESCE(r.owner_rating_count, 0) AS owner_rating_count
                       FROM books b
                       INNER JOIN users u ON b.owner_id = u.id
                       LEFT JOIN categories c ON b.category_id = c.id
+                      LEFT JOIN (
+                          SELECT reviewee_id,
+                                 ROUND(AVG(rating), 1) AS owner_rating_avg,
+                                 COUNT(*) AS owner_rating_count
+                          FROM reviews
+                          GROUP BY reviewee_id
+                      ) r ON r.reviewee_id = b.owner_id
                       WHERE $whereSql
-                      ORDER BY b.created_at DESC, b.id DESC
+                      ORDER BY $orderSql
                       LIMIT :limit OFFSET :offset";
 
         $stmt = $pdo->prepare($selectSql);

@@ -13,6 +13,7 @@
     const categorySelect = document.getElementById('category');
     const priceMaxInput = document.getElementById('price_max');
     const swapOnlyCheckbox = document.getElementById('swap_only');
+    const sortSelect = document.getElementById('sort');
     const aiForm = document.getElementById('ai-search-form');
     const aiQueryInput = document.getElementById('ai-query');
     const aiSearchBtn = document.getElementById('ai-search-btn');
@@ -30,6 +31,63 @@
     let currentPage = Math.max(1, Number(new URLSearchParams(window.location.search).get('page') || '1'));
     let requestCounter = 0;
     let debounceTimer = null;
+    const savedBookIds = new Set();
+
+    function createHeartIcon(filled) {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.4');
+        svg.setAttribute('aria-hidden', 'true');
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute(
+            'd',
+            'M8 14.25S1.5 9.8 1.5 5.25A3.4 3.4 0 0 1 4.9 1.85c1.3 0 2.45.72 3.1 1.8.65-1.08 1.8-1.8 3.1-1.8a3.4 3.4 0 0 1 3.4 3.4C14.5 9.8 8 14.25 8 14.25Z'
+        );
+        svg.appendChild(path);
+        return svg;
+    }
+
+    function applySaveButtonState(btn, isSaved) {
+        btn.className = 'btn btn-sm ' + (isSaved ? 'btn-danger' : 'btn-outline-danger');
+        btn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+        btn.setAttribute('aria-label', isSaved ? 'Remove from saved books' : 'Save book');
+        btn.title = isSaved ? 'Remove from Saved Books' : 'Save to Saved Books';
+        btn.replaceChildren(createHeartIcon(isSaved));
+    }
+
+    function syncSavedButtons() {
+        gridEl.querySelectorAll('[data-save-book-id]').forEach(function (btn) {
+            const bookId = Number(btn.getAttribute('data-save-book-id') || '0');
+            applySaveButtonState(btn, savedBookIds.has(bookId));
+        });
+    }
+
+    async function loadSavedBookIds() {
+        if (currentUserId <= 0) {
+            return;
+        }
+        try {
+            const res = await api('api/saved.php', { method: 'GET' });
+            if (res && res.ok && Array.isArray(res.book_ids)) {
+                savedBookIds.clear();
+                res.book_ids.forEach(function (id) {
+                    const num = Number(id);
+                    if (num > 0) {
+                        savedBookIds.add(num);
+                    }
+                });
+                syncSavedButtons();
+            }
+        } catch (err) {
+            // Non-blocking: browse grid still renders normally
+        }
+    }
 
     function formatCondition(cond) {
         const labels = { new: 'Like new', good: 'Good', fair: 'Fair', worn: 'Worn' };
@@ -140,15 +198,55 @@
         body.appendChild(createPriceBlock(book));
 
         const ownerEl = document.createElement('p');
-        ownerEl.className = 'small text-secondary mb-3 mt-auto';
-        ownerEl.textContent = 'Listed by ' + String(book.owner_name || '');
+        ownerEl.className = 'small text-secondary mb-3 mt-auto d-flex flex-wrap align-items-center gap-1';
+
+        const ownerText = document.createElement('span');
+        ownerText.textContent = 'Listed by ' + String(book.owner_name || '');
+        ownerEl.appendChild(ownerText);
+
+        const ratingCount = Number(book.owner_rating_count || 0);
+        const ratingAvg = (book.owner_rating_avg !== null && book.owner_rating_avg !== undefined)
+            ? Number(book.owner_rating_avg)
+            : null;
+
+        if (ratingCount > 0 && ratingAvg !== null && Number.isFinite(ratingAvg)) {
+            const starBadge = document.createElement('span');
+            starBadge.className = 'ms-1 text-warning-emphasis fw-semibold';
+            starBadge.textContent = '\u2605 ' + ratingAvg.toFixed(1);
+            ownerEl.appendChild(starBadge);
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'text-muted';
+            countSpan.textContent = '(' + ratingCount + ')';
+            ownerEl.appendChild(countSpan);
+        } else {
+            const noRevSpan = document.createElement('span');
+            noRevSpan.className = 'ms-1 text-muted';
+            noRevSpan.textContent = 'No reviews yet';
+            ownerEl.appendChild(noRevSpan);
+        }
+
         body.appendChild(ownerEl);
 
+        const actions = document.createElement('div');
+        actions.className = 'd-flex gap-2 align-items-center';
+
         const link = document.createElement('a');
-        link.className = 'btn btn-outline-primary btn-sm w-100';
+        link.className = 'btn btn-outline-primary btn-sm flex-grow-1';
         link.href = buildUrl('book.php?id=' + Number(book.id));
         link.textContent = 'View Details';
-        body.appendChild(link);
+        actions.appendChild(link);
+
+        if (currentUserId > 0) {
+            const bookId = Number(book.id);
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.setAttribute('data-save-book-id', String(bookId));
+            applySaveButtonState(saveBtn, savedBookIds.has(bookId));
+            actions.appendChild(saveBtn);
+        }
+
+        body.appendChild(actions);
 
         card.appendChild(body);
         col.appendChild(card);
@@ -198,6 +296,7 @@
                 if (categorySelect) categorySelect.value = '0';
                 if (priceMaxInput) priceMaxInput.value = '';
                 if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
+                if (sortSelect) sortSelect.value = 'newest';
                 if (aiQueryInput) aiQueryInput.value = '';
                 syncPriceMaxDisabled();
                 clearAiChips();
@@ -302,6 +401,7 @@
         const catVal = categorySelect ? Number(categorySelect.value || '0') : 0;
         const priceMaxVal = priceMaxInput ? priceMaxInput.value.trim() : '';
         const isSwapOnly = Boolean(swapOnlyCheckbox && swapOnlyCheckbox.checked);
+        const sortVal = sortSelect ? sortSelect.value : 'newest';
 
         if (qVal !== '') params.set('q', qVal);
         if (catVal > 0) params.set('category_id', String(catVal));
@@ -309,6 +409,9 @@
             params.set('swap_only', '1');
         } else if (priceMaxVal !== '') {
             params.set('price_max', priceMaxVal);
+        }
+        if (sortVal) {
+            params.set('sort', sortVal);
         }
         params.set('page', String(currentPage));
 
@@ -588,6 +691,13 @@
         });
     }
 
+    if (sortSelect) {
+        sortSelect.addEventListener('change', function () {
+            clearTimeout(debounceTimer);
+            loadBooks(1, false);
+        });
+    }
+
     if (aiForm) {
         aiForm.addEventListener('submit', function (event) {
             event.preventDefault();
@@ -596,8 +706,47 @@
         });
     }
 
+    gridEl.addEventListener('click', async function (event) {
+        const saveBtn = event.target.closest('[data-save-book-id]');
+        if (!saveBtn || saveBtn.disabled) {
+            return;
+        }
+
+        const bookId = Number(saveBtn.getAttribute('data-save-book-id') || '0');
+        if (bookId <= 0) {
+            return;
+        }
+
+        saveBtn.disabled = true;
+        try {
+            const result = await api('api/saved.php', {
+                method: 'POST',
+                data: { book_id: bookId },
+            });
+            if (result && result.ok) {
+                const isSaved = Boolean(result.saved);
+                if (isSaved) {
+                    savedBookIds.add(bookId);
+                } else {
+                    savedBookIds.delete(bookId);
+                }
+                applySaveButtonState(saveBtn, isSaved);
+                if (typeof showToast === 'function' && result.message) {
+                    showToast(result.message, 'success');
+                }
+            }
+        } catch (err) {
+            if (typeof showToast === 'function') {
+                showToast((err && err.message) || 'Could not update saved books.', 'danger');
+            }
+        } finally {
+            saveBtn.disabled = false;
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         syncPriceMaxDisabled();
+        loadSavedBookIds();
         loadBooks(currentPage, false);
     });
 })();

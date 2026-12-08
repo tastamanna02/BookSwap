@@ -17,6 +17,7 @@ $fullTitle = isset($title) && is_string($title) && $title !== ''
     : 'BookSwap - Student Book Exchange';
 $pendingIncoming = $currentUser !== null ? Swap::pendingIncoming((int) $currentUser['id']) : 0;
 $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentUser['id']) : 0;
+$unreadNotifications = $currentUser !== null ? Notification::unreadCount((int) $currentUser['id']) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -102,6 +103,11 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
                            aria-current="<?= e($currentPage === 'wishlist.php' ? 'page' : 'false') ?>"
                            href="<?= e(url('wishlist.php')) ?>">Wishlist</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link<?= e($currentPage === 'saved-books.php' ? ' active fw-semibold' : '') ?>"
+                           aria-current="<?= e($currentPage === 'saved-books.php' ? 'page' : 'false') ?>"
+                           href="<?= e(url('saved-books.php')) ?>">Saved Books</a>
+                    </li>
                     <?php if (Auth::isAdmin()): ?>
                         <li class="nav-item">
                             <a class="nav-link<?= e($currentPage === 'admin.php' ? ' active fw-semibold' : '') ?>"
@@ -109,6 +115,40 @@ $awaitingOffers = $currentUser !== null ? Offer::awaitingMyReply((int) $currentU
                                href="<?= e(url('admin.php')) ?>">Admin</a>
                         </li>
                     <?php endif; ?>
+                    <li class="nav-item dropdown" id="nav-notifications">
+                        <button type="button"
+                                id="notifications-bell-btn"
+                                class="nav-link btn btn-link position-relative d-inline-flex align-items-center gap-1"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Notifications">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path d="M8 16a2 2 0 0 0 1.985-1.75H6.015A2 2 0 0 0 8 16M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"></path>
+                            </svg>
+                            <span id="nav-notifications-badge"
+                                  class="badge rounded-pill bg-danger<?= e($unreadNotifications > 0 ? '' : ' d-none') ?>">
+                                <?= e((string) $unreadNotifications) ?>
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-sm p-0"
+                             id="notifications-menu"
+                             style="min-width: 300px; max-width: 360px;"
+                             aria-labelledby="notifications-bell-btn">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                <span class="fw-semibold small">Notifications</span>
+                                <button type="button"
+                                        id="notifications-mark-all"
+                                        class="btn btn-link btn-sm p-0 text-decoration-none">
+                                    Mark all read
+                                </button>
+                            </div>
+                            <div id="notifications-list"
+                                 class="list-group list-group-flush"
+                                 style="max-height: 320px; overflow-y: auto;">
+                                <div class="px-3 py-3 text-muted small text-center">Loading...</div>
+                            </div>
+                        </div>
+                    </li>
                 <?php endif; ?>
             </ul>
 

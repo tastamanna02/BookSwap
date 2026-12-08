@@ -599,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     syncLabel();
-    toggleBtn.addEventListener('click', () => {
+        toggleBtn.addEventListener('click', () => {
         const next = currentTheme() === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-bs-theme', next);
         try {
@@ -607,4 +607,101 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
         syncLabel();
     });
+});
+
+// (8) Navbar notifications bell polling every 15s (never uses innerHTML)
+document.addEventListener('DOMContentLoaded', () => {
+    const navWrap = document.getElementById('nav-notifications');
+    const badgeEl = document.getElementById('nav-notifications-badge');
+    const listEl = document.getElementById('notifications-list');
+    const markAllBtn = document.getElementById('notifications-mark-all');
+    if (!navWrap || !badgeEl || !listEl) {
+        return;
+    }
+
+    function updateBadge(unreadCount) {
+        const count = Math.max(0, Number(unreadCount) || 0);
+        badgeEl.textContent = String(count);
+        badgeEl.classList.toggle('d-none', count === 0);
+    }
+
+    function renderNotifications(items) {
+        listEl.replaceChildren();
+        if (!Array.isArray(items) || items.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'px-3 py-3 text-muted small text-center';
+            empty.textContent = 'No notifications yet.';
+            listEl.appendChild(empty);
+            return;
+        }
+
+        items.forEach((item) => {
+            const linkHref = item.link ? buildUrl(String(item.link)) : '#';
+            const row = document.createElement('a');
+            row.href = linkHref;
+            row.className = 'list-group-item list-group-item-action py-2 px-3 small'
+                + (item.is_read ? '' : ' fw-semibold bg-light');
+            row.setAttribute('data-notif-id', String(item.id));
+
+            const msgEl = document.createElement('div');
+            msgEl.textContent = String(item.message || '');
+            row.appendChild(msgEl);
+
+            const timeEl = document.createElement('div');
+            timeEl.className = 'text-muted mt-1';
+            timeEl.style.fontSize = '0.72rem';
+            timeEl.textContent = String(item.created_at || '');
+            row.appendChild(timeEl);
+
+            row.addEventListener('click', async (event) => {
+                const notifId = Number(item.id || 0);
+                if (notifId > 0 && !item.is_read) {
+                    event.preventDefault();
+                    try {
+                        await api('api/notifications.php', {
+                            method: 'POST',
+                            data: { id: notifId },
+                        });
+                    } catch (e) {}
+                    if (linkHref !== '#') {
+                        window.location.href = linkHref;
+                    }
+                }
+            });
+
+            listEl.appendChild(row);
+        });
+    }
+
+    async function loadNotifications() {
+        try {
+            const res = await api('api/notifications.php', { method: 'GET' });
+            if (res && res.ok) {
+                updateBadge(res.unread_count);
+                renderNotifications(res.notifications || []);
+            }
+        } catch (err) {
+            // Silent on background poll errors
+        }
+    }
+
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+                const res = await api('api/notifications.php', {
+                    method: 'POST',
+                    data: {},
+                });
+                if (res && res.ok) {
+                    updateBadge(0);
+                    loadNotifications();
+                }
+            } catch (err) {}
+        });
+    }
+
+    loadNotifications();
+    window.setInterval(loadNotifications, 15000);
 });

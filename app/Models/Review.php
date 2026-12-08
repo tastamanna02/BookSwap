@@ -107,6 +107,14 @@ final class Review
             );
             $ins->execute([$reviewerId, $revieweeId, $sourceType, $sourceId, $rating, $cleanComment]);
 
+            Notification::push(
+                $pdo,
+                $revieweeId,
+                'review_received',
+                'You received a ' . $rating . '-star review on a completed ' . $sourceType . '.',
+                'profile.php'
+            );
+
             return [true, 'Review submitted! Thank you for your feedback.'];
         });
     }

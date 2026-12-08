@@ -36,4 +36,7 @@ $rawSwapOnly = $_GET['swap_only'] ?? ($_GET['swap-only'] ?? '');
 $swapOnly = is_string($rawSwapOnly)
     && in_array(strtolower(trim($rawSwapOnly)), ['1', 'true', 'yes', 'on'], true);
 
-json_out(['ok' => true] + Book::search($q, max(0, $categoryId), $page, 8, $priceMax, $swapOnly));
+$rawSort = isset($_GET['sort']) && is_string($_GET['sort']) ? trim($_GET['sort']) : 'newest';
+$sort = in_array($rawSort, ['newest', 'price_asc', 'price_desc'], true) ? $rawSort : 'newest';
+
+json_out(['ok' => true] + Book::search($q, max(0, $categoryId), $page, 8, $priceMax, $swapOnly, $sort));

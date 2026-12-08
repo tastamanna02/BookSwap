@@ -202,6 +202,14 @@ final class Offer
                        AND (requested_book_id = :b1 OR offered_book_id = :b2)"
                 )->execute([':b1' => $bookId, ':b2' => $bookId]);
 
+                Notification::push(
+                    $pdo,
+                    $buyerId,
+                    'offer_accepted',
+                    'Your offer on "' . (string) ($book['title'] ?? 'a book') . '" was accepted!',
+                    'offers.php'
+                );
+
                 $msg = 'Offer accepted! Both buyer and seller must confirm once the handoff is complete.';
             } elseif ($action === 'decline') {
                 if ($offer['status'] !== 'pending') {
@@ -275,6 +283,15 @@ final class Offer
                          WHERE id = ?'
                     )->execute([$counterStr, $counterStr, 'buyer', $offerId]);
                 }
+
+                $otherUserId = $isBuyer ? $sellerId : $buyerId;
+                Notification::push(
+                    $pdo,
+                    $otherUserId,
+                    'offer_countered',
+                    'New counter-offer of Tk ' . $counterStr . ' on "' . (string) ($book['title'] ?? 'a book') . '".',
+                    'offers.php'
+                );
 
                 $msg = 'Counter offer sent!';
             } elseif ($action === 'cancel') {

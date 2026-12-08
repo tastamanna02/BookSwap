@@ -127,6 +127,13 @@ final class Swap
                 }
 
                 self::setStatus($pdo, $swapId, 'declined');
+                Notification::push(
+                    $pdo,
+                    $requesterId,
+                    'swap_declined',
+                    'Your swap request #' . $swapId . ' was declined.',
+                    'swaps.php'
+                );
                 $message = 'Swap request declined.';
             } elseif ($action === 'accept') {
                 if (!$isOwner) {
@@ -177,6 +184,14 @@ final class Swap
                        AND book_id IN (?, ?)"
                 );
                 $declineOffers->execute([$reqBookId, $offBookId]);
+
+                Notification::push(
+                    $pdo,
+                    $requesterId,
+                    'swap_accepted',
+                    'Your swap request #' . $swapId . ' was accepted!',
+                    'swaps.php'
+                );
 
                 $message = 'Swap accepted! Both users must confirm once the books are exchanged.';
             } elseif ($action === 'cancel') {

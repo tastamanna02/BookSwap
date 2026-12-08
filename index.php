@@ -20,6 +20,8 @@ if ($priceMaxInput !== '' && (!is_numeric($priceMaxInput) || (float) $priceMaxIn
 $rawSwapOnly = $_GET['swap_only'] ?? ($_GET['swap-only'] ?? '');
 $swapOnly = is_string($rawSwapOnly)
     && in_array(strtolower(trim($rawSwapOnly)), ['1', 'true', 'yes', 'on'], true);
+$rawSort = isset($_GET['sort']) && is_string($_GET['sort']) ? trim($_GET['sort']) : 'newest';
+$sort = in_array($rawSort, ['newest', 'price_asc', 'price_desc'], true) ? $rawSort : 'newest';
 $categories = Book::categories();
 $currentUserId = Auth::id() ?? 0;
 
@@ -105,6 +107,14 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                         <?= e($cat['name']) ?>
                     </option>
                 <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="sort" class="form-label small fw-semibold mb-1">Sort</label>
+            <select id="sort" name="sort" class="form-select">
+                <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest first</option>
+                <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: Low to High</option>
+                <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: High to Low</option>
             </select>
         </div>
         <div class="col-6 col-md-auto d-flex align-items-center pb-md-2">
