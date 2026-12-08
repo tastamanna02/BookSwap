@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     phone VARCHAR(20) NULL DEFAULT NULL,
+    university VARCHAR(150) NULL DEFAULT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('buyer', 'seller', 'admin') NOT NULL DEFAULT 'seller',
     failed_attempts TINYINT NOT NULL DEFAULT 0,

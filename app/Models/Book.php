@@ -154,6 +154,7 @@ class Book
                     b.book_condition, b.description, b.image, b.status,
                     b.price, b.price_type, b.created_at,
                     u.name AS owner_name,
+                    u.university AS owner_university,
                     COALESCE(c.name, 'Uncategorized') AS category_name
              FROM books b
              INNER JOIN users u ON b.owner_id = u.id
@@ -353,6 +354,7 @@ class Book
                     b.book_condition, b.description, b.image, b.status,
                     b.price, b.price_type, b.created_at,
                     u.name AS owner_name,
+                    u.university AS owner_university,
                     COALESCE(c.name, 'Uncategorized') AS category_name
              FROM books b
              INNER JOIN users u ON b.owner_id = u.id

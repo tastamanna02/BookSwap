@@ -148,6 +148,9 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             <div class="d-flex flex-wrap justify-content-between small text-muted gap-2">
                 <span>
                     <strong>Owner:</strong> <?= e($book['owner_name']) ?>
+                    <?php if (!empty($book['owner_university'])): ?>
+                        <span class="badge bg-light text-dark border ms-1"><?= e((string) $book['owner_university']) ?></span>
+                    <?php endif; ?>
                     <?php if ($ownerRating['count'] > 0 && $ownerRating['avg'] !== null): ?>
                         <span class="ms-1 text-warning-emphasis fw-semibold">
                             &#9733; <?= e(number_format($ownerRating['avg'], 1)) ?>

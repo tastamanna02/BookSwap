@@ -20,7 +20,7 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, phone, role, failed_attempts, locked_until,
+            'SELECT id, name, email, phone, university, role, failed_attempts, locked_until,
                     (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
                     created_at
              FROM users
@@ -40,7 +40,7 @@ class User
     {
         $pdo = Database::pdo();
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, phone, password_hash, role, failed_attempts, locked_until,
+            'SELECT id, name, email, phone, university, password_hash, role, failed_attempts, locked_until,
                     (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
                     created_at
              FROM users
@@ -56,24 +56,49 @@ class User
     /**
      * Register a new student account with password_hash() and 'buyer' or 'seller' role.
      */
-    public static function create(string $name, string $email, string $password, string $role = 'buyer'): int
-    {
+    public static function create(
+        string $name,
+        string $email,
+        string $password,
+        string $role = 'buyer',
+        ?string $university = null
+    ): int {
         $pdo = Database::pdo();
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $safeRole = in_array($role, ['buyer', 'seller'], true) ? $role : 'buyer';
+        $cleanUni = ($university !== null && trim($university) !== '')
+            ? mb_substr(trim($university), 0, 150, 'UTF-8')
+            : null;
 
         $stmt = $pdo->prepare(
-            'INSERT INTO users (name, email, password_hash, role)
-             VALUES (?, ?, ?, ?)'
+            'INSERT INTO users (name, email, university, password_hash, role)
+             VALUES (?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             trim($name),
             strtolower(trim($email)),
+            $cleanUni,
             $hash,
             $safeRole,
         ]);
 
         return (int) $pdo->lastInsertId();
+    }
+
+    /**
+     * Validate and normalize an optional university name (max 150 chars).
+     * Returns ['university' => ?string, 'error' => ?string].
+     */
+    public static function validateUniversity($rawUniversity): array
+    {
+        $uni = is_string($rawUniversity) ? trim($rawUniversity) : '';
+        if ($uni === '') {
+            return ['university' => null, 'error' => null];
+        }
+        if (mb_strlen($uni, 'UTF-8') > 150) {
+            return ['university' => null, 'error' => 'University name must be 150 characters or fewer.'];
+        }
+        return ['university' => $uni, 'error' => null];
     }
 
     /**
@@ -109,18 +134,26 @@ class User
     /**
      * Update a user's display name, optional phone number, and optional non-admin role.
      */
-    public static function updateProfile(int $id, string $name, ?string $phone = null, ?string $role = null): bool
-    {
+    public static function updateProfile(
+        int $id,
+        string $name,
+        ?string $phone = null,
+        ?string $role = null,
+        ?string $university = null
+    ): bool {
         $pdo = Database::pdo();
         $cleanPhone = ($phone !== null && trim($phone) !== '') ? trim($phone) : null;
+        $cleanUni = ($university !== null && trim($university) !== '')
+            ? mb_substr(trim($university), 0, 150, 'UTF-8')
+            : null;
         if ($role !== null && in_array($role, ['buyer', 'seller'], true)) {
-            $stmt = $pdo->prepare("UPDATE users SET name = ?, phone = ?, role = ? WHERE id = ? AND role <> 'admin'");
-            return $stmt->execute([trim($name), $cleanPhone, $role, $id]);
+            $stmt = $pdo->prepare("UPDATE users SET name = ?, phone = ?, university = ?, role = ? WHERE id = ? AND role <> 'admin'");
+            return $stmt->execute([trim($name), $cleanPhone, $cleanUni, $role, $id]);
         }
 
-        $stmt = $pdo->prepare('UPDATE users SET name = ?, phone = ? WHERE id = ?');
+        $stmt = $pdo->prepare('UPDATE users SET name = ?, phone = ?, university = ? WHERE id = ?');
 
-        return $stmt->execute([trim($name), $cleanPhone, $id]);
+        return $stmt->execute([trim($name), $cleanPhone, $cleanUni, $id]);
     }
 
     /**

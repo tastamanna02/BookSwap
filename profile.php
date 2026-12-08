@@ -30,6 +30,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $name = trim((string) ($_POST['name'] ?? ''));
         $rawPhone = (string) ($_POST['phone'] ?? '');
         $phoneCheck = User::validatePhone($rawPhone);
+        $uniCheck = User::validateUniversity($_POST['university'] ?? '');
         $newRole = null;
         if (($user['role'] ?? '') !== 'admin' && isset($_POST['role']) && is_string($_POST['role'])) {
             $candidateRole = trim($_POST['role']);
@@ -44,9 +45,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($phoneCheck['error'] !== null) {
             $profileErrors[] = $phoneCheck['error'];
         }
+        if ($uniCheck['error'] !== null) {
+            $profileErrors[] = $uniCheck['error'];
+        }
 
         if (empty($profileErrors)) {
-            User::updateProfile($userId, $name, $phoneCheck['phone'], $newRole);
+            User::updateProfile($userId, $name, $phoneCheck['phone'], $newRole, $uniCheck['university']);
             // Keep session copy synced if present; Auth::user() also reloads from DB on redirect
             $_SESSION['user_name'] = $name;
             flash('success', 'Profile updated successfully.');
@@ -95,7 +99,12 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
             <h1 class="h4 fw-bold text-primary mb-1"><?= e($user['name']) ?></h1>
             <p class="text-muted small mb-1"><?= e($user['email']) ?></p>
             <?php if (!empty($user['phone'])): ?>
-                <p class="text-muted small mb-2"><?= e($user['phone']) ?></p>
+                <p class="text-muted small mb-1"><?= e($user['phone']) ?></p>
+            <?php endif; ?>
+            <?php if (!empty($user['university'])): ?>
+                <p class="small text-muted mb-2">
+                    University: <span class="badge bg-light text-dark border"><?= e((string) $user['university']) ?></span>
+                </p>
             <?php endif; ?>
             <p class="small text-muted mb-1">
                 Role: <span class="badge bg-secondary text-uppercase"><?= e($user['role']) ?></span>
@@ -173,6 +182,18 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                            placeholder="e.g. +880 1712 345678"
                            value="<?= e($user['phone'] ?? '') ?>">
                     <div class="form-text">Digits, +, and spaces only (shared only after a swap is accepted).</div>
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="university" class="form-label">University <span class="text-muted small">(optional)</span></label>
+                    <input type="text"
+                           id="university"
+                           name="university"
+                           class="form-control"
+                           maxlength="150"
+                           placeholder="e.g. Dhaka University, BUET, NSU"
+                           value="<?= e((string) ($user['university'] ?? '')) ?>">
                     <div class="invalid-feedback"></div>
                 </div>
 

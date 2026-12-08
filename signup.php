@@ -15,9 +15,10 @@ Auth::requireGuest();
 
 $errors = [];
 $old = [
-    'name'  => '',
-    'email' => '',
-    'role'  => 'buyer',
+    'name'       => '',
+    'email'      => '',
+    'university' => '',
+    'role'       => 'buyer',
 ];
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -26,6 +27,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } else {
         $old['name'] = trim((string) ($_POST['name'] ?? ''));
         $old['email'] = trim((string) ($_POST['email'] ?? ''));
+        $old['university'] = trim((string) ($_POST['university'] ?? ''));
         $old['role'] = trim((string) ($_POST['role'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
         $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
@@ -50,8 +52,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $errors[] = 'Passwords do not match.';
         }
 
+        $uniCheck = User::validateUniversity($old['university']);
+        if ($uniCheck['error'] !== null) {
+            $errors[] = $uniCheck['error'];
+        }
+
         if (empty($errors)) {
-            $newId = User::create($old['name'], $old['email'], $password, $old['role']);
+            $newId = User::create($old['name'], $old['email'], $password, $old['role'], $uniCheck['university']);
             $newUser = User::find($newId);
             if ($newUser !== null) {
                 Auth::login($newUser);
@@ -143,6 +150,18 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                            required
                            maxlength="150"
                            value="<?= e($old['email']) ?>">
+                    <div class="invalid-feedback"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="university" class="form-label">University <span class="text-muted small">(optional)</span></label>
+                    <input type="text"
+                           id="university"
+                           name="university"
+                           class="form-control"
+                           maxlength="150"
+                           placeholder="e.g. Dhaka University, BUET, NSU"
+                           value="<?= e($old['university']) ?>">
                     <div class="invalid-feedback"></div>
                 </div>
 
