@@ -19,11 +19,14 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const data = await api('api/order.php', {
                     method: 'POST',
-                    body: {
+                    data: {
                         action: 'complete',
                         order_id: orderId,
                     },
                 });
+                if (!data || !data.ok) {
+                    throw new Error((data && (data.error || data.message)) || 'Could not complete order.');
+                }
                 showToast(data.message || 'Order marked as completed.', 'success');
                 window.setTimeout(() => {
                     window.location.reload();

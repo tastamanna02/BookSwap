@@ -30,7 +30,11 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 
 <?php if (empty($items)): ?>
     <div class="card border-0 shadow-sm p-5 text-center">
-        <div class="empty-state-icon mx-auto mb-3"><i class="bi bi-heart"></i></div>
+        <div class="empty-state-icon mx-auto mb-3">
+            <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 14.25S1.5 9.8 1.5 5.25A3.4 3.4 0 0 1 4.9 1.85c1.3 0 2.45.72 3.1 1.8.65-1.08 1.8-1.8 3.1-1.8a3.4 3.4 0 0 1 3.4 3.4C14.5 9.8 8 14.25 8 14.25Z"/>
+            </svg>
+        </div>
         <h2 class="h5 fw-bold mb-2">Your wishlist is empty</h2>
         <p class="text-muted mb-3">When a seller accepts your offer on a book, it appears here so you can place your order.</p>
         <div>
@@ -57,17 +61,19 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                 default            => ucfirst($wishStatus),
             };
             ?>
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100 border-0 shadow-sm book-card">
-                    <?php if (!empty($item['cover_image'])): ?>
-                        <img src="<?= e(url('uploads/' . ltrim((string) $item['cover_image'], '/'))) ?>"
-                             alt="<?= e((string) $item['book_title']) ?>"
-                             class="card-img-top book-cover">
-                    <?php else: ?>
-                        <div class="book-cover-placeholder">
-                            <i class="bi bi-book fs-1"></i>
-                        </div>
-                    <?php endif; ?>
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="card h-100 shadow-sm book-card">
+                    <div class="book-cover-box">
+                        <?php if (!empty($item['cover_image'])): ?>
+                            <img src="<?= e(url('uploads/' . rawurlencode((string) $item['cover_image']))) ?>"
+                                 alt="<?= e((string) $item['book_title']) ?>"
+                                 class="book-cover-img">
+                        <?php else: ?>
+                            <div class="book-cover-placeholder">
+                                <?= e((string) $item['book_title']) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
 
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -117,7 +123,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
                                         data-wishlist-id="<?= e((string) ((int) $item['id'])) ?>"
                                         data-book-title="<?= e((string) $item['book_title']) ?>"
                                         data-amount="<?= e(number_format($agreedPrice, 2, '.', '')) ?>">
-                                    <i class="bi bi-bag-check me-1"></i> Buy now
+                                    Buy now
                                 </button>
                             </div>
                         <?php endif; ?>

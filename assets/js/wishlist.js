@@ -80,13 +80,17 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const data = await api('api/order.php', {
                 method: 'POST',
-                body: {
+                data: {
                     action: 'create',
                     wishlist_id: Number(wishlistIdInput.value),
                     payment_method: method,
                     payment_reference: method === 'cash_on_meetup' ? null : refVal,
                 },
             });
+
+            if (!data || !data.ok) {
+                throw new Error((data && (data.error || data.message)) || 'Could not place order.');
+            }
 
             modal.hide();
             showToast(data.message || 'Order placed — coordinate the handover with the seller.', 'success');
