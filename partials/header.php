@@ -28,6 +28,7 @@ $unreadNotifications = $currentUser !== null ? Notification::unreadCount((int) $
     <meta name="csrf" content="<?= e(Csrf::token()) ?>">
     <meta name="base-url" content="<?= e(BASE_URL) ?>">
     <title><?= e($fullTitle) ?></title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2317130F'/%3E%3Cpath fill='%23D4A24C' d='M3 3.5A1.5 1.5 0 0 1 4.5 2H12v10H4.5a1.5 1.5 0 0 0-1.5 1.5zM4.5 13H12v1H4.5a.5.5 0 0 1 0-1'/%3E%3C/svg%3E">
     <script>
         (function () {
             try {
