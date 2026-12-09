@@ -666,8 +666,18 @@ class Book
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
+        $items = $stmt->fetchAll();
+        foreach ($items as &$row) {
+            $count = (int) ($row['owner_rating_count'] ?? 0);
+            $row['owner_rating_count'] = $count;
+            $row['owner_rating_avg'] = ($count > 0 && $row['owner_rating_avg'] !== null)
+                ? (float) $row['owner_rating_avg']
+                : null;
+        }
+        unset($row);
+
         return [
-            'items' => $stmt->fetchAll(),
+            'items' => $items,
             'total' => $total,
             'page'  => $page,
             'pages' => $pages,
