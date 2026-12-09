@@ -2,11 +2,9 @@
  * Seller pending orders actions (Fetch POST, no alert/confirm/innerHTML).
  */
 document.addEventListener('DOMContentLoaded', () => {
-    if (!window.BookSwap) {
+    if (typeof api !== 'function') {
         return;
     }
-
-    const { api, showToast, setLoading } = window.BookSwap;
 
     document.querySelectorAll('.js-complete-order').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -15,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            setLoading(btn, true, 'Completing...');
+            setLoading(btn, true);
             try {
                 const data = await api('api/order.php', {
                     method: 'POST',

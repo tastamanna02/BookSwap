@@ -4,11 +4,10 @@
 document.addEventListener('DOMContentLoaded', () => {
     const modalEl = document.getElementById('checkoutModal');
     const form = document.getElementById('checkout-form');
-    if (!modalEl || !form || !window.bootstrap || !window.BookSwap) {
+    if (!modalEl || !form || !window.bootstrap || typeof api !== 'function') {
         return;
     }
 
-    const { api, showToast, setLoading } = window.BookSwap;
     const modal = new window.bootstrap.Modal(modalEl);
 
     const wishlistIdInput = document.getElementById('checkout-wishlist-id');
@@ -76,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        setLoading(submitBtn, true, 'Placing order...');
+        setLoading(submitBtn, true);
         try {
             const data = await api('api/order.php', {
                 method: 'POST',
