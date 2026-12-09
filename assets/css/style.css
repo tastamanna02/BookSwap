@@ -1,67 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Public+Sans:wght@400;500;600&display=swap');
+
 /* BookSwap Design System & Custom Enhancements (Bootstrap 5) */
 
 :root {
-    --bs-primary: #1f4e78;
-    --bs-primary-rgb: 31, 78, 120;
-    --bs-primary-hover: #173b5c;
-    --bs-primary-text: #1f4e78;
-    --bs-accent: #0d6efd;
-    --bs-surface: #ffffff;
-    --bs-surface-alt: #eef3f8;
-    --bs-bg: #f8f9fa;
-    --bs-text: #212529;
-    --bs-muted: #5c6b7a;
-    --bs-border: #e2e8f0;
-    --bs-success-token: #198754;
-    --bs-danger-token: #dc3545;
-    --bs-radius: 0.5rem;
-    --bs-radius-lg: 0.75rem;
-    --bs-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bs-primary: #9E6F20;
+    --bs-primary-rgb: 158, 111, 32;
+    --bs-primary-hover: #835B18;
+    --bs-primary-text: #835B18;
+    --bs-on-primary: #FBF8F3;
+    --bs-accent: #9E6F20;
+    --bs-secondary-accent: #2D4735;
+    --bs-surface: #FBF8F3;
+    --bs-surface-alt: #EAE2D6;
+    --bs-bg: #F4EFE6;
+    --bs-text: #1F1A14;
+    --bs-muted: #5F5548;
+    --bs-border: #DDD3C4;
+    --bs-success-token: #2D4735;
+    --bs-danger-token: #B5423E;
+    --bs-danger: var(--bs-danger-token);
+    --bs-body-bg: var(--bs-bg);
+    --bs-body-color: var(--bs-text);
+    --bs-border-color: var(--bs-border);
+    --bs-link-color: var(--bs-primary-text);
+    --bs-link-hover-color: var(--bs-primary-hover);
+    --bs-radius: 0.375rem;
+    --bs-radius-lg: 0.5rem;
+    --bs-font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bs-font-display: "Fraunces", Georgia, serif;
     --bs-transition: 150ms ease;
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-bs-theme="light"]) {
-        --bs-primary: #2563eb;
-        --bs-primary-rgb: 37, 99, 235;
-        --bs-primary-hover: #1d4ed8;
-        --bs-primary-text: #60a5fa;
-        --bs-accent: #f59e0b;
-        --bs-surface: #171e29;
-        --bs-surface-alt: #202938;
-        --bs-bg: #0f141c;
-        --bs-text: #edf2f7;
-        --bs-muted: #9aa8bc;
-        --bs-border: #2c3748;
+        --bs-primary: #D4A24C;
+        --bs-primary-rgb: 212, 162, 76;
+        --bs-primary-hover: #C08E39;
+        --bs-primary-text: #D4A24C;
+        --bs-on-primary: #17130F;
+        --bs-accent: #D4A24C;
+        --bs-secondary-accent: #3A5742;
+        --bs-surface: #211C17;
+        --bs-surface-alt: #2A241D;
+        --bs-bg: #17130F;
+        --bs-text: #F3EDE3;
+        --bs-muted: #B9AD9B;
+        --bs-border: #352D24;
+        --bs-success-token: #3A5742;
+        --bs-danger-token: #C85450;
+        --bs-danger: var(--bs-danger-token);
     }
 }
 
 [data-bs-theme="dark"] {
-    --bs-primary: #2563eb;
-    --bs-primary-rgb: 37, 99, 235;
-    --bs-primary-hover: #1d4ed8;
-    --bs-primary-text: #60a5fa;
-    --bs-accent: #f59e0b;
-    --bs-surface: #171e29;
-    --bs-surface-alt: #202938;
-    --bs-bg: #0f141c;
-    --bs-text: #edf2f7;
-    --bs-muted: #9aa8bc;
-    --bs-border: #2c3748;
+    --bs-primary: #D4A24C;
+    --bs-primary-rgb: 212, 162, 76;
+    --bs-primary-hover: #C08E39;
+    --bs-primary-text: #D4A24C;
+    --bs-on-primary: #17130F;
+    --bs-accent: #D4A24C;
+    --bs-secondary-accent: #3A5742;
+    --bs-surface: #211C17;
+    --bs-surface-alt: #2A241D;
+    --bs-bg: #17130F;
+    --bs-text: #F3EDE3;
+    --bs-muted: #B9AD9B;
+    --bs-border: #352D24;
+    --bs-success-token: #3A5742;
+    --bs-danger-token: #C85450;
+    --bs-danger: var(--bs-danger-token);
     --bs-body-bg: var(--bs-bg);
     --bs-body-color: var(--bs-text);
-    --bs-emphasis-color: #f8fafc;
+    --bs-emphasis-color: #F3EDE3;
     --bs-secondary-color: var(--bs-muted);
     --bs-tertiary-bg: var(--bs-surface-alt);
     --bs-border-color: var(--bs-border);
     --bs-link-color: var(--bs-primary-text);
-    --bs-link-hover-color: #93c5fd;
+    --bs-link-hover-color: #E2B86B;
 }
 
 body {
     font-family: var(--bs-font-sans);
     background-color: var(--bs-bg) !important;
     color: var(--bs-text);
+}
+
+h1, h2, h3, .h1, .h2, .h3 {
+    font-family: var(--bs-font-display);
+}
+
+a {
+    color: var(--bs-primary-text);
 }
 
 .card,
@@ -71,7 +100,8 @@ body {
     background-color: var(--bs-surface) !important;
     color: var(--bs-text);
     border-radius: var(--bs-radius-lg);
-    border-color: var(--bs-border) !important;
+    border: 1px solid var(--bs-border) !important;
+    box-shadow: none !important;
 }
 
 .text-muted {
@@ -80,54 +110,102 @@ body {
 
 .bg-primary {
     background-color: var(--bs-primary) !important;
+    color: var(--bs-on-primary) !important;
+}
+
+.bg-danger {
+    background-color: var(--bs-danger-token) !important;
+}
+
+.badge {
+    text-transform: none !important;
+    font-weight: 500;
 }
 
 .btn,
 a,
 .nav-link,
 .page-link {
-    transition: color var(--bs-transition), background-color var(--bs-transition), border-color var(--bs-transition), transform var(--bs-transition), box-shadow var(--bs-transition);
+    transition: color var(--bs-transition), background-color var(--bs-transition), border-color var(--bs-transition), transform var(--bs-transition);
 }
 
 .btn {
     border-radius: var(--bs-radius);
 }
 
-.btn-primary {
-    background-color: var(--bs-primary);
-    border-color: var(--bs-primary);
-    color: #ffffff;
+.btn-primary,
+.btn-primary.active,
+.btn-primary:active {
+    background-color: var(--bs-primary) !important;
+    border-color: var(--bs-primary) !important;
+    color: var(--bs-on-primary) !important;
+    font-weight: 500;
 }
 
 .btn-primary:hover,
-.btn-primary:focus {
-    background-color: var(--bs-primary-hover);
-    border-color: var(--bs-primary-hover);
-    color: #ffffff;
+.btn-primary:focus-visible {
+    background-color: var(--bs-primary-hover) !important;
+    border-color: var(--bs-primary-hover) !important;
+    color: var(--bs-on-primary) !important;
 }
 
 .btn-outline-primary {
-    color: var(--bs-primary-text);
-    border-color: var(--bs-primary-text);
+    color: var(--bs-primary-text) !important;
+    border: 1px solid var(--bs-accent) !important;
+    background-color: transparent !important;
 }
 
 .btn-outline-primary:hover,
-.btn-outline-primary:focus {
-    background-color: var(--bs-primary);
-    border-color: var(--bs-primary);
-    color: #ffffff;
+.btn-outline-primary:focus-visible {
+    background-color: var(--bs-primary) !important;
+    border-color: var(--bs-primary) !important;
+    color: var(--bs-on-primary) !important;
+}
+
+.btn-outline-danger {
+    color: var(--bs-danger-token) !important;
+    border-color: var(--bs-danger-token) !important;
+}
+
+.btn-outline-danger:hover,
+.btn-danger {
+    background-color: var(--bs-danger-token) !important;
+    border-color: var(--bs-danger-token) !important;
+    color: #FBF8F3 !important;
 }
 
 .text-primary {
     color: var(--bs-primary-text) !important;
 }
 
-/* Dark-mode surface, contrast & Bootstrap utility overrides */
-[data-bs-theme="dark"] .navbar.bg-dark {
-    background-color: #0b0f16 !important;
+.page-link {
+    background-color: var(--bs-surface);
+    color: var(--bs-text);
+    border-color: var(--bs-border);
+}
+
+.page-item.active .page-link {
+    background-color: var(--bs-primary) !important;
+    border-color: var(--bs-primary) !important;
+    color: var(--bs-on-primary) !important;
+}
+
+/* Navbar styling using warm bookshelf tokens */
+.navbar.bg-dark {
+    background-color: #120E0B !important;
     border-bottom: 1px solid var(--bs-border);
 }
 
+.navbar.bg-dark .nav-link.active,
+.navbar.bg-dark .dropdown-item.active {
+    color: #D4A24C !important;
+}
+
+.navbar.bg-dark .dropdown-item.active {
+    background-color: rgba(212, 162, 76, 0.14);
+}
+
+/* Dark-mode surface, contrast & Bootstrap utility overrides */
 [data-bs-theme="dark"] .bg-light,
 [data-bs-theme="dark"] .text-bg-light,
 [data-bs-theme="dark"] .alert-light {
@@ -144,8 +222,8 @@ a,
     --bs-table-bg: transparent;
     --bs-table-color: var(--bs-text);
     --bs-table-border-color: var(--bs-border);
-    --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
-    --bs-table-hover-bg: rgba(255, 255, 255, 0.05);
+    --bs-table-striped-bg: rgba(243, 237, 227, 0.03);
+    --bs-table-hover-bg: rgba(243, 237, 227, 0.05);
     color: var(--bs-text);
 }
 
@@ -164,7 +242,7 @@ a,
 
 [data-bs-theme="dark"] .form-control,
 [data-bs-theme="dark"] .form-select {
-    background-color: #111722;
+    background-color: var(--bs-bg);
     color: var(--bs-text);
     border-color: var(--bs-border);
 }
@@ -180,40 +258,43 @@ a,
     color: var(--bs-muted);
 }
 
-[data-bs-theme="dark"] .page-link {
+[data-bs-theme="dark"] .dropdown-menu {
     background-color: var(--bs-surface);
-    color: var(--bs-text);
     border-color: var(--bs-border);
+    color: var(--bs-text);
 }
 
-[data-bs-theme="dark"] .page-item.active .page-link {
-    background-color: var(--bs-primary);
-    border-color: var(--bs-primary);
-    color: #ffffff;
+[data-bs-theme="dark"] .dropdown-item {
+    color: var(--bs-text);
 }
 
-[data-bs-theme="dark"] .book-card:hover {
-    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45) !important;
+[data-bs-theme="dark"] .dropdown-item:hover,
+[data-bs-theme="dark"] .dropdown-item:focus {
+    background-color: var(--bs-surface-alt);
+    color: var(--bs-text);
 }
 
 [data-bs-theme="dark"] code {
-    color: #93c5fd;
+    color: var(--bs-accent);
 }
 
 /* Hero banner gradient using theme tokens (light & dark mode aware) */
 .hero-card {
-    background: linear-gradient(
-        135deg,
-        var(--bs-surface) 0%,
-        var(--bs-surface-alt) 62%,
-        rgba(var(--bs-primary-rgb), 0.14) 100%
-    ) !important;
-    border-color: var(--bs-border) !important;
+    background:
+        radial-gradient(circle at 88% 24%, rgba(var(--bs-primary-rgb), 0.18), transparent 48%),
+        linear-gradient(135deg, var(--bs-surface) 0%, var(--bs-surface-alt) 100%) !important;
+    border: 1px solid var(--bs-border) !important;
     border-radius: var(--bs-radius-lg);
 }
 
+.hero-card h1 {
+    font-size: clamp(2.2rem, 4vw, 3.2rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+}
+
 .hero-illustration {
-    color: var(--bs-primary-text);
+    color: var(--bs-accent);
     flex-shrink: 0;
 }
 
@@ -267,16 +348,85 @@ a,
     justify-content: center;
 }
 
-/* Book card styling */
+/* Book card styling (tactile printed-card aesthetic + folded page corner) */
 .book-card {
-    transition: transform var(--bs-transition), box-shadow var(--bs-transition);
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--bs-transition), border-color var(--bs-transition);
     border: 1px solid var(--bs-border) !important;
-    border-radius: var(--bs-radius-lg);
+    border-radius: var(--bs-radius);
+    box-shadow: none !important;
+}
+
+.book-card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(
+        225deg,
+        var(--bs-bg) 48%,
+        var(--bs-border) 49%,
+        var(--bs-surface-alt) 52%
+    );
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.16);
+    pointer-events: none;
+    z-index: 2;
 }
 
 .book-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1.25rem rgba(18, 38, 63, 0.12) !important;
+    transform: rotate(-1deg) translateY(-2px);
+    box-shadow: none !important;
+    border-color: var(--bs-accent) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .book-card:hover {
+        transform: none;
+    }
+}
+
+/* Unified calm literary pill badges on book cards */
+.book-card .badge {
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 0.72rem;
+    padding: 0.28em 0.6em;
+    border: 1px solid var(--bs-border);
+}
+
+.book-card .badge.bg-light {
+    background-color: var(--bs-surface-alt) !important;
+    color: var(--bs-text) !important;
+}
+
+.book-card .badge.bg-info {
+    background-color: var(--bs-surface-alt) !important;
+    color: var(--bs-muted) !important;
+}
+
+.book-card .badge.bg-secondary,
+.book-card .badge.bg-success {
+    background-color: var(--bs-secondary-accent) !important;
+    color: #F3EDE3 !important;
+    border-color: transparent !important;
+}
+
+.book-card .badge.bg-warning {
+    background-color: rgba(var(--bs-primary-rgb), 0.18) !important;
+    color: var(--bs-primary-text) !important;
+    border-color: rgba(var(--bs-primary-rgb), 0.4) !important;
+}
+
+/* Category filter pills use secondary book-cloth accent when active */
+.category-chip.btn-primary,
+.category-chip.active {
+    background-color: var(--bs-secondary-accent) !important;
+    border-color: var(--bs-secondary-accent) !important;
+    color: #F3EDE3 !important;
 }
 
 .book-cover-box {
@@ -286,8 +436,8 @@ a,
     display: flex;
     align-items: center;
     justify-content: center;
-    border-top-left-radius: var(--bs-radius-lg);
-    border-top-right-radius: var(--bs-radius-lg);
+    border-top-left-radius: var(--bs-radius);
+    border-top-right-radius: var(--bs-radius);
 }
 
 .book-cover-img {
