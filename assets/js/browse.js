@@ -18,6 +18,7 @@
     const aiForm = document.getElementById('ai-search-form');
     const aiQueryInput = document.getElementById('ai-query');
     const aiSearchBtn = document.getElementById('ai-search-btn');
+    const aiExampleChipsEl = document.getElementById('ai-example-chips');
     const aiChipsEl = document.getElementById('ai-chips');
     const countEl = document.getElementById('count');
     const spinnerEl = document.getElementById('spinner');
@@ -264,17 +265,7 @@
                 title: 'No books match your search',
                 message: 'Try adjusting your keywords, price limit, or category.',
                 ctaText: 'Clear filters',
-                onCtaClick: function () {
-                    if (qInput) qInput.value = '';
-                    setActiveCategoryChip(0);
-                    if (priceMaxInput) priceMaxInput.value = '';
-                    if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
-                    if (sortSelect) sortSelect.value = 'newest';
-                    if (aiQueryInput) aiQueryInput.value = '';
-                    syncPriceMaxDisabled();
-                    clearAiChips();
-                    loadBooks(1, false);
-                },
+                onCtaClick: resetAllFilters,
             });
             gridEl.appendChild(col);
             return;
@@ -502,12 +493,34 @@
 
         chips.forEach(function (text) {
             const badge = document.createElement('span');
-            badge.className = 'badge rounded-pill text-bg-light border';
+            badge.className = 'badge rounded-pill text-bg-light border align-self-center';
             badge.textContent = text;
             aiChipsEl.appendChild(badge);
         });
 
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.id = 'ai-chips-clear';
+        clearBtn.className = 'btn btn-sm btn-outline-secondary rounded-pill py-0 px-2';
+        clearBtn.setAttribute('aria-label', 'Clear AI filters and reset browse');
+        clearBtn.title = 'Clear AI filters';
+        clearBtn.textContent = '\u00D7';
+        clearBtn.addEventListener('click', resetAllFilters);
+        aiChipsEl.appendChild(clearBtn);
+
         aiChipsEl.classList.remove('d-none');
+    }
+
+    function resetAllFilters() {
+        if (qInput) qInput.value = '';
+        setActiveCategoryChip(0);
+        if (priceMaxInput) priceMaxInput.value = '';
+        if (swapOnlyCheckbox) swapOnlyCheckbox.checked = false;
+        if (sortSelect) sortSelect.value = 'newest';
+        if (aiQueryInput) aiQueryInput.value = '';
+        syncPriceMaxDisabled();
+        clearAiChips();
+        loadBooks(1, false);
     }
 
     function syncFormFromAiFilters(filters) {
@@ -554,10 +567,21 @@
         }
         renderSkeleton(8);
 
-        const result = await api('api/ai-search.php', {
-            method: 'POST',
-            data: { query: query },
-        });
+        const stillThinkingTimer = window.setTimeout(function () {
+            if (myRequestId === requestCounter && countEl) {
+                countEl.textContent = 'Still thinking...';
+            }
+        }, 3000);
+
+        let result;
+        try {
+            result = await api('api/ai-search.php', {
+                method: 'POST',
+                data: { query: query },
+            });
+        } finally {
+            window.clearTimeout(stillThinkingTimer);
+        }
 
         if (typeof setLoading === 'function' && aiSearchBtn) {
             setLoading(aiSearchBtn, false);
@@ -698,6 +722,19 @@
     if (aiForm) {
         aiForm.addEventListener('submit', function (event) {
             event.preventDefault();
+            clearTimeout(debounceTimer);
+            runAiSearch();
+        });
+    }
+
+    if (aiExampleChipsEl) {
+        aiExampleChipsEl.addEventListener('click', function (event) {
+            const chip = event.target.closest('.ai-example-chip');
+            if (!chip || !aiQueryInput) {
+                return;
+            }
+            const sample = chip.getAttribute('data-ai-example') || chip.textContent.trim();
+            aiQueryInput.value = sample;
             clearTimeout(debounceTimer);
             runAiSearch();
         });

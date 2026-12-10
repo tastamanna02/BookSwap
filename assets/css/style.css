@@ -298,6 +298,38 @@ a,
     flex-shrink: 0;
 }
 
+/* AI Search card distinction + example query chips */
+.ai-search-card {
+    border-color: rgba(var(--bs-primary-rgb), 0.45) !important;
+    border-left: 3px solid var(--bs-accent) !important;
+    background: linear-gradient(
+        135deg,
+        var(--bs-surface) 0%,
+        rgba(var(--bs-primary-rgb), 0.06) 100%
+    ) !important;
+}
+
+.ai-sparkle-icon {
+    color: var(--bs-accent);
+    flex-shrink: 0;
+}
+
+.ai-example-chip {
+    background-color: var(--bs-surface-alt);
+    color: var(--bs-text);
+    border: 1px solid var(--bs-border);
+    font-size: 0.78rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+}
+
+.ai-example-chip:hover,
+.ai-example-chip:focus-visible {
+    border-color: var(--bs-accent);
+    color: var(--bs-primary-text);
+    background-color: var(--bs-surface);
+}
+
 /* Theme-aware skeleton loading shimmer */
 @keyframes bookswap-skeleton-shimmer {
     0% {
