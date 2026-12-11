@@ -1,9 +1,9 @@
 <?php
 /**
- * Choose Role Page (Google OAuth First-Time Signup)
+ * Role Selection Page for New Google OAuth Users
  *
- * Completes registration for a brand-new Google user by letting them choose
- * Buyer (default) or Seller (never Admin) and optionally enter a phone number.
+ * Requires a verified Google profile stored in $_SESSION['google_pending'],
+ * enforces CSRF protection, and uses standard radio inputs for role choice.
  */
 
 declare(strict_types=1);
@@ -12,147 +12,106 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'boot
 
 Auth::requireGuest();
 
-$pending = $_SESSION['pending_google_signup'] ?? null;
-$isValidPending = is_array($pending)
-    && isset($pending['google_id'], $pending['email'], $pending['name'], $pending['expires_at'], $pending['sig'])
-    && is_string($pending['google_id']) && $pending['google_id'] !== ''
-    && is_string($pending['email']) && filter_var($pending['email'], FILTER_VALIDATE_EMAIL)
-    && is_string($pending['name'])
-    && (int) $pending['expires_at'] >= time()
-    && is_string($pending['sig'])
-    && hash_equals(
-        hash_hmac(
-            'sha256',
-            $pending['google_id'] . '|' . $pending['email'] . '|' . (int) $pending['expires_at'],
-            Csrf::token()
-        ),
-        $pending['sig']
-    );
-
-if (!$isValidPending) {
-    unset($_SESSION['pending_google_signup']);
-    flash('warning', 'Your Google sign-up session expired. Please continue with Google again.');
+$pending = $_SESSION['google_pending'] ?? null;
+if (!is_array($pending) || empty($pending['google_id']) || empty($pending['email'])) {
+    flash('warning', 'Your Google sign-in session expired. Please try again.');
     redirect('login.php');
 }
 
-$errors = [];
+$error = '';
 $selectedRole = 'buyer';
-$phoneInput = '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!Csrf::check($_POST['csrf_token'] ?? null)) {
-        $errors[] = 'Your security token expired. Please try again.';
+        $error = 'Your security token expired. Please try again.';
     } else {
-        $rawRole = (string) ($_POST['role'] ?? 'buyer');
-        $selectedRole = $rawRole === 'seller' ? 'seller' : 'buyer';
-        $phoneInput = trim((string) ($_POST['phone'] ?? ''));
+        $role = (string) ($_POST['role'] ?? '');
+        if (!in_array($role, ['buyer', 'seller'], true)) {
+            $error = 'Please choose either Buyer or Seller to continue.';
+        } else {
+            $selectedRole = $role;
 
-        $phoneCheck = User::validatePhone($phoneInput);
-        if ($phoneCheck['error'] !== null) {
-            $errors[] = $phoneCheck['error'];
-        }
+            // Guard against duplicate creation if user refreshes or double-submits
+            $existing = User::findByGoogleId((string) $pending['google_id'])
+                ?? User::findByEmail((string) $pending['email']);
 
-        if (empty($errors)) {
-            $existing = User::findByGoogleId($pending['google_id']) ?? User::findByEmail($pending['email']);
             if ($existing !== null) {
-                User::linkGoogleId((int) $existing['id'], $pending['google_id']);
-                unset($_SESSION['pending_google_signup']);
-                Auth::login($existing);
-                flash('success', 'Welcome back, ' . $existing['name'] . '!');
-                redirect($existing['role'] === 'admin' ? 'admin.php' : 'index.php');
+                if (empty($existing['google_id'])) {
+                    User::linkGoogleId((int) $existing['id'], (string) $pending['google_id']);
+                }
+                $user = User::find((int) $existing['id']);
+            } else {
+                $userId = User::createFromGoogle(
+                    (string) ($pending['name'] ?? 'Student'),
+                    (string) $pending['email'],
+                    (string) $pending['google_id'],
+                    $role
+                );
+                $user = User::find($userId);
             }
 
-            $newId = User::createFromGoogle(
-                $pending['name'],
-                $pending['email'],
-                $pending['google_id'],
-                $selectedRole,
-                $phoneCheck['phone']
-            );
-            unset($_SESSION['pending_google_signup']);
-
-            $newUser = User::find($newId);
-            if ($newUser !== null) {
-                Auth::login($newUser);
-                flash('success', 'Welcome to BookSwap, ' . $newUser['name'] . '!');
+            if ($user === null) {
+                $error = 'Could not create your account. Please try again.';
+            } else {
+                unset($_SESSION['google_pending']);
+                Auth::login($user);
+                flash('success', 'Welcome to BookSwap, ' . $user['name'] . '!');
+                redirect('index.php');
             }
-            redirect('index.php');
         }
     }
 }
 
-$title = 'Complete Your Account';
+$title = 'Choose Your Role';
 require __DIR__ . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
 <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
+    <div class="col-md-7 col-lg-5">
         <div class="card border-0 shadow-sm p-4">
-            <h1 class="h4 fw-bold text-primary mb-1">Choose Your Account Type</h1>
-            <p class="text-muted small mb-3">
-                Signed in with Google as <strong><?= e($pending['name']) ?></strong>
-                (<?= e($pending['email']) ?>).
+            <h1 class="h4 fw-bold text-primary mb-1">Welcome to BookSwap</h1>
+            <p class="text-muted small mb-4">
+                Signed in as <strong><?= e((string) $pending['email']) ?></strong>. Choose how you want to use BookSwap.
             </p>
 
-            <?php if (!empty($errors)): ?>
-                <div class="alert alert-danger">
-                    <ul class="mb-0 ps-3">
-                        <?php foreach ($errors as $err): ?>
-                            <li><?= e($err) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
+            <?php if ($error !== ''): ?>
+                <div class="alert alert-danger"><?= e($error) ?></div>
             <?php endif; ?>
 
-            <form method="POST" action="<?= e(url('choose-role.php')) ?>" class="needs-check" novalidate>
+            <form method="POST" action="<?= e(url('choose-role.php')) ?>">
                 <?= Csrf::field() ?>
 
                 <div class="mb-3">
-                    <span class="form-label d-block">Account Type</span>
-                    <div class="row g-2" role="group" aria-label="Account type">
-                        <div class="col-6">
-                            <input type="radio"
-                                   class="btn-check"
-                                   name="role"
-                                   id="role_buyer"
-                                   value="buyer"
-                                   autocomplete="off"
-                                   <?= $selectedRole !== 'seller' ? 'checked' : '' ?>>
-                            <label class="btn btn-outline-primary w-100 text-start p-2 h-100" for="role_buyer">
-                                <span class="d-block fw-semibold">Buyer</span>
-                                <small class="text-muted">Browse &amp; send offers</small>
-                            </label>
-                        </div>
-                        <div class="col-6">
-                            <input type="radio"
-                                   class="btn-check"
-                                   name="role"
-                                   id="role_seller"
-                                   value="seller"
-                                   autocomplete="off"
-                                   <?= $selectedRole === 'seller' ? 'checked' : '' ?>>
-                            <label class="btn btn-outline-primary w-100 text-start p-2 h-100" for="role_seller">
-                                <span class="d-block fw-semibold">Seller</span>
-                                <small class="text-muted">List books &amp; swap</small>
-                            </label>
-                        </div>
+                    <div class="form-check border rounded p-3 mb-2">
+                        <input class="form-check-input ms-0 me-2"
+                               type="radio"
+                               name="role"
+                               id="roleBuyer"
+                               value="buyer"
+                               <?= $selectedRole === 'buyer' ? 'checked' : '' ?>
+                               required>
+                        <label class="form-check-label d-inline-block" for="roleBuyer">
+                            <span class="fw-semibold d-block">Buyer</span>
+                            <span class="text-muted small">Browse books, send swap requests, and make offers.</span>
+                        </label>
+                    </div>
+
+                    <div class="form-check border rounded p-3">
+                        <input class="form-check-input ms-0 me-2"
+                               type="radio"
+                               name="role"
+                               id="roleSeller"
+                               value="seller"
+                               <?= $selectedRole === 'seller' ? 'checked' : '' ?>
+                               required>
+                        <label class="form-check-label d-inline-block" for="roleSeller">
+                            <span class="fw-semibold d-block">Seller</span>
+                            <span class="text-muted small">List books to sell or swap, plus browse and buy.</span>
+                        </label>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label for="phone" class="form-label">Phone Number <span class="text-muted small">(optional)</span></label>
-                    <input type="text"
-                           id="phone"
-                           name="phone"
-                           class="form-control"
-                           maxlength="20"
-                           placeholder="e.g. 01712345678"
-                           value="<?= e($phoneInput) ?>">
-                    <div class="form-text">Only shared after a swap or offer is accepted.</div>
-                    <div class="invalid-feedback"></div>
-                </div>
-
-                <button type="submit" class="btn btn-primary w-100">Finish Sign Up</button>
+                <button type="submit" class="btn btn-primary w-100">Continue</button>
             </form>
         </div>
     </div>

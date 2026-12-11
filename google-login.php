@@ -1,47 +1,50 @@
 <?php
 /**
- * Google OAuth 2.0 Initiation Endpoint
+ * Google OAuth 2.0 Login Initiation
  *
- * Generates a cryptographic state token in $_SESSION and redirects the user
- * to Google's OAuth 2.0 authorization screen.
+ * Generates a cryptographic state token, stores it in the session,
+ * and redirects the user to Google's OAuth 2.0 authorization endpoint.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'bootstrap.php';
 
-Auth::requireGuest();
+try {
+    require_once __DIR__ . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'google.php';
 
-$configPath = APP_ROOT . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'google.php';
-if (!is_file($configPath)) {
-    flash('danger', 'Google sign-in is not configured on this server.');
-    redirect('login.php');
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+
+    $state = bin2hex(random_bytes(16));
+    $_SESSION['google_oauth_state'] = $state;
+
+    $params = [
+        'client_id'     => GOOGLE_CLIENT_ID,
+        'redirect_uri'  => GOOGLE_REDIRECT_URI,
+        'response_type' => 'code',
+        'scope'         => 'openid email profile',
+        'state'         => $state,
+        'prompt'        => 'select_account',
+    ];
+
+    $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params);
+
+    error_log('GOOGLE_DEBUG step1 redirecting to: ' . $authUrl);
+
+    header('Location: ' . $authUrl);
+    exit;
+} catch (\Throwable $e) {
+    error_log('GOOGLE_DEBUG FAIL at google-login: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (defined('GOOGLE_OAUTH_DEBUG') && GOOGLE_OAUTH_DEBUG) {
+        http_response_code(500);
+        echo '<pre style="padding:20px;white-space:pre-wrap;">';
+        echo "OAuth failed at: google-login\n\n";
+        echo htmlspecialchars($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n\n" . $e->getTraceAsString());
+        echo '</pre>';
+        exit;
+    }
+    header('Location: login.php?error=google');
+    exit;
 }
-
-require_once $configPath;
-
-if (
-    !defined('GOOGLE_CLIENT_ID') || trim((string) GOOGLE_CLIENT_ID) === ''
-    || !defined('GOOGLE_CLIENT_SECRET') || trim((string) GOOGLE_CLIENT_SECRET) === ''
-    || !defined('GOOGLE_REDIRECT_URI') || trim((string) GOOGLE_REDIRECT_URI) === ''
-) {
-    flash('danger', 'Google sign-in configuration is incomplete.');
-    redirect('login.php');
-}
-
-$state = bin2hex(random_bytes(32));
-$_SESSION['google_oauth_state'] = $state;
-$_SESSION['google_oauth_state_expires'] = time() + 600;
-
-$params = [
-    'client_id'     => GOOGLE_CLIENT_ID,
-    'redirect_uri'  => GOOGLE_REDIRECT_URI,
-    'response_type' => 'code',
-    'scope'         => 'openid email profile',
-    'state'         => $state,
-    'prompt'        => 'select_account',
-];
-
-$authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
-header('Location: ' . $authUrl);
-exit;

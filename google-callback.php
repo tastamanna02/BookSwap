@@ -1,189 +1,176 @@
 <?php
 /**
- * Google OAuth 2.0 Callback Endpoint
+ * Google OAuth 2.0 Callback Handler
  *
- * Verifies the state token, exchanges the authorization code for an access
- * token via cURL, fetches the Google profile, verifies email_verified, and
- * either logs in an existing user (linking google_id if needed) or routes
- * brand-new signups to choose-role.php.
+ * Verifies state, exchanges the authorization code for an access token,
+ * fetches the user's Google profile, and logs in or routes to role selection.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'bootstrap.php';
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'google.php';
 
-Auth::requireGuest();
-
-$failToLogin = static function (string $message): void {
-    flash('danger', $message);
-    redirect('login.php');
-};
-
-if (isset($_GET['error'])) {
-    $failToLogin('Google sign-in was cancelled or denied.');
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
 
-// 1. Verify OAuth state (CSRF protection)
-$returnedState = isset($_GET['state']) && is_string($_GET['state']) ? $_GET['state'] : '';
-$expectedState = isset($_SESSION['google_oauth_state']) && is_string($_SESSION['google_oauth_state'])
-    ? $_SESSION['google_oauth_state']
-    : '';
-$stateExpires = (int) ($_SESSION['google_oauth_state_expires'] ?? 0);
-
-unset($_SESSION['google_oauth_state'], $_SESSION['google_oauth_state_expires']);
-
-if (
-    $returnedState === ''
-    || $expectedState === ''
-    || $stateExpires < time()
-    || !hash_equals($expectedState, $returnedState)
-) {
-    $failToLogin('Google sign-in security check failed. Please try again.');
-}
-
-$code = isset($_GET['code']) && is_string($_GET['code']) ? trim($_GET['code']) : '';
-if ($code === '') {
-    $failToLogin('Missing Google authorization code. Please try again.');
-}
-
-$configPath = APP_ROOT . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'google.php';
-if (!is_file($configPath)) {
-    $failToLogin('Google sign-in is not configured on this server.');
-}
-require_once $configPath;
-
-if (!function_exists('curl_init')) {
-    $failToLogin('Server cURL support is required for Google sign-in.');
-}
-
-$caBundle = APP_ROOT . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'cacert.pem';
-$caOpts = is_file($caBundle) ? [CURLOPT_CAINFO => $caBundle] : [];
-
-// 2. Exchange authorization code for an access token
-$ch = curl_init('https://oauth2.googleapis.com/token');
-curl_setopt_array($ch, $caOpts + [
-    CURLOPT_POST           => true,
-    CURLOPT_POSTFIELDS     => http_build_query([
-        'code'          => $code,
-        'client_id'     => GOOGLE_CLIENT_ID,
-        'client_secret' => GOOGLE_CLIENT_SECRET,
-        'redirect_uri'  => GOOGLE_REDIRECT_URI,
-        'grant_type'    => 'authorization_code',
-    ]),
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT        => 15,
-    CURLOPT_CONNECTTIMEOUT => 10,
-    CURLOPT_HTTPHEADER     => ['Accept: application/json'],
-]);
-
-$tokenRaw = curl_exec($ch);
-$tokenHttp = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$tokenErrno = curl_errno($ch);
-$tokenErr = curl_error($ch);
-curl_close($ch);
-
-$tokenData = is_string($tokenRaw) ? json_decode($tokenRaw, true) : null;
-if ($tokenRaw === false || $tokenHttp !== 200) {
-    $gErr = is_array($tokenData) ? (string) ($tokenData['error'] ?? '') : '';
-    $gDesc = is_array($tokenData) ? (string) ($tokenData['error_description'] ?? '') : '';
-    error_log(sprintf(
-        'BookSwap Google token exchange failed: HTTP %d errno=%d err=%s google_error=%s (%s)',
-        $tokenHttp,
-        $tokenErrno,
-        $tokenErr,
-        $gErr,
-        $gDesc
-    ));
-    $failToLogin('Could not complete Google sign-in. Please try again.');
-}
-
-$accessToken = is_array($tokenData) && isset($tokenData['access_token']) && is_string($tokenData['access_token'])
-    ? $tokenData['access_token']
-    : '';
-
-if ($accessToken === '') {
-    error_log('BookSwap Google token response missing access_token.');
-    $failToLogin('Could not verify your Google session. Please try again.');
-}
-
-// 3. Fetch verified profile from Google UserInfo endpoint
-$chInfo = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
-curl_setopt_array($chInfo, $caOpts + [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT        => 15,
-    CURLOPT_CONNECTTIMEOUT => 10,
-    CURLOPT_HTTPHEADER     => [
-        'Authorization: Bearer ' . $accessToken,
-        'Accept: application/json',
-    ],
-]);
-
-$infoRaw = curl_exec($chInfo);
-$infoHttp = (int) curl_getinfo($chInfo, CURLINFO_HTTP_CODE);
-$infoErr = curl_error($chInfo);
-curl_close($chInfo);
-
-if ($infoRaw === false || $infoHttp !== 200) {
-    error_log('BookSwap Google userinfo fetch failed: HTTP ' . $infoHttp . ($infoErr !== '' ? ' - ' . $infoErr : ''));
-    $failToLogin('Could not retrieve your Google profile. Please try again.');
-}
-
-$profile = json_decode($infoRaw, true);
-if (!is_array($profile)) {
-    $failToLogin('Invalid response received from Google.');
-}
-
-$emailVerified = $profile['email_verified'] ?? false;
-if ($emailVerified !== true && $emailVerified !== 'true' && $emailVerified !== 1) {
-    $failToLogin('Your Google email address must be verified before signing in.');
-}
-
-$googleId = isset($profile['sub']) && is_string($profile['sub']) ? trim($profile['sub']) : '';
-$email    = isset($profile['email']) && is_string($profile['email']) ? strtolower(trim($profile['email'])) : '';
-$name     = isset($profile['name']) && is_string($profile['name']) ? trim($profile['name']) : '';
-
-if ($googleId === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $failToLogin('Google did not return a valid account identifier or email.');
-}
-
-if ($name === '') {
-    $name = strstr($email, '@', true) ?: 'Student';
-}
-
-// 4. Lookup order: google_id first, then email (link existing account), else choose-role.php
-$user = User::findByGoogleId($googleId);
-
-if ($user === null) {
-    $existing = User::findByEmail($email);
-    if ($existing !== null) {
-        if (User::isLocked($existing)) {
-            $failToLogin('Too many failed attempts. Your account is temporarily locked. Please try again later.');
-        }
-        User::linkGoogleId((int) $existing['id'], $googleId);
-        $user = $existing;
+function oauth_fail(string $where, string $detail): void
+{
+    error_log("GOOGLE_DEBUG FAIL at $where: $detail");
+    if (defined('GOOGLE_OAUTH_DEBUG') && GOOGLE_OAUTH_DEBUG) {
+        http_response_code(500);
+        echo '<pre style="padding:20px;white-space:pre-wrap;">';
+        echo "OAuth failed at: " . htmlspecialchars($where) . "\n\n";
+        echo htmlspecialchars($detail);
+        echo '</pre>';
+        exit;
     }
+    header('Location: login.php?error=google');
+    exit;
 }
 
-if ($user !== null) {
-    User::resetFailures((int) $user['id']);
-    Auth::login($user);
-    flash('success', 'Welcome back, ' . $user['name'] . '!');
-    redirect($user['role'] === 'admin' ? 'admin.php' : 'index.php');
+try {
+    if (isset($_GET['error'])) {
+        oauth_fail('google_error_param', print_r($_GET, true));
+    }
+
+    if (!isset($_GET['code']) || !is_string($_GET['code']) || $_GET['code'] === '') {
+        oauth_fail('no_code', print_r($_GET, true));
+    }
+
+    $expectedState = $_SESSION['google_oauth_state'] ?? null;
+    if (!isset($_GET['state']) || !is_string($_GET['state']) || !is_string($expectedState) || !hash_equals($expectedState, $_GET['state'])) {
+        oauth_fail(
+            'state_mismatch',
+            'got=' . (is_string($_GET['state'] ?? null) ? $_GET['state'] : 'none')
+            . ' expected=' . (is_string($expectedState) ? $expectedState : 'none')
+        );
+    }
+
+    unset($_SESSION['google_oauth_state']);
+
+    if (!function_exists('curl_init')) {
+        oauth_fail('no_curl', 'The PHP cURL extension is not enabled.');
+    }
+
+    // Exchange authorization code for access token
+    $ch = curl_init('https://oauth2.googleapis.com/token');
+    if ($ch === false) {
+        oauth_fail('token_curl_init', 'curl_init() returned false.');
+    }
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CAINFO         => __DIR__ . '/config/cacert.pem',
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
+        CURLOPT_POSTFIELDS     => http_build_query([
+            'code'          => $_GET['code'],
+            'client_id'     => GOOGLE_CLIENT_ID,
+            'client_secret' => GOOGLE_CLIENT_SECRET,
+            'redirect_uri'  => GOOGLE_REDIRECT_URI,
+            'grant_type'    => 'authorization_code',
+        ]),
+    ]);
+
+    $tokenResponseBody = curl_exec($ch);
+    if (curl_errno($ch)) {
+        $err = curl_error($ch);
+        curl_close($ch);
+        oauth_fail('token_curl_error', $err);
+    }
+
+    $tokenHttpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($tokenHttpCode !== 200) {
+        oauth_fail('token_http_' . $tokenHttpCode, (string) $tokenResponseBody);
+    }
+
+    $tokenData = json_decode((string) $tokenResponseBody, true);
+    if (!is_array($tokenData) || empty($tokenData['access_token']) || !is_string($tokenData['access_token'])) {
+        oauth_fail('token_json_invalid', (string) $tokenResponseBody);
+    }
+
+    // Fetch authenticated user's profile from Google
+    $chUser = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
+    if ($chUser === false) {
+        oauth_fail('userinfo_curl_init', 'curl_init() returned false.');
+    }
+
+    curl_setopt_array($chUser, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CAINFO         => __DIR__ . '/config/cacert.pem',
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $tokenData['access_token'],
+        ],
+    ]);
+
+    $userResponseBody = curl_exec($chUser);
+    if (curl_errno($chUser)) {
+        $err = curl_error($chUser);
+        curl_close($chUser);
+        oauth_fail('userinfo_curl_error', $err);
+    }
+
+    $userHttpCode = (int) curl_getinfo($chUser, CURLINFO_HTTP_CODE);
+    curl_close($chUser);
+
+    if ($userHttpCode !== 200) {
+        oauth_fail('userinfo_http_' . $userHttpCode, (string) $userResponseBody);
+    }
+
+    $userInfo = json_decode((string) $userResponseBody, true);
+    if (!is_array($userInfo)) {
+        oauth_fail('userinfo_json_invalid', (string) $userResponseBody);
+    }
+
+    $googleId = trim((string) ($userInfo['sub'] ?? ''));
+    $email = strtolower(trim((string) ($userInfo['email'] ?? '')));
+    $name = trim((string) ($userInfo['name'] ?? ''));
+
+    if ($googleId === '' || $email === '') {
+        oauth_fail('userinfo_missing_fields', (string) $userResponseBody);
+    }
+
+    if (isset($userInfo['email_verified']) && $userInfo['email_verified'] !== true) {
+        oauth_fail('email_not_verified', (string) $userResponseBody);
+    }
+
+    // Match existing Google-linked user or link by email
+    $user = User::findByGoogleId($googleId);
+
+    if ($user === null) {
+        $existingByEmail = User::findByEmail($email);
+        if ($existingByEmail !== null) {
+            if (User::isLocked($existingByEmail)) {
+                oauth_fail('account_locked', 'Account ID ' . (string) $existingByEmail['id'] . ' is locked.');
+            }
+            User::linkGoogleId((int) $existingByEmail['id'], $googleId);
+            $user = User::find((int) $existingByEmail['id']);
+        }
+    }
+
+    if ($user !== null) {
+        if (User::isLocked($user)) {
+            oauth_fail('account_locked', 'Account ID ' . (string) $user['id'] . ' is locked.');
+        }
+        Auth::login($user);
+        flash('success', 'Welcome back, ' . $user['name'] . '!');
+        redirect($user['role'] === 'admin' ? 'admin.php' : 'index.php');
+    }
+
+    // New user: store pending Google profile in session and prompt for role selection
+    $_SESSION['google_pending'] = [
+        'google_id' => $googleId,
+        'email'     => $email,
+        'name'      => $name !== '' ? $name : 'Student',
+    ];
+
+    redirect('choose-role.php');
+} catch (\Throwable $e) {
+    oauth_fail('exception', $e->getMessage() . "\n" . $e->getTraceAsString());
 }
-
-// Brand-new Google signup: pass short-lived signed session payload to choose-role.php
-$expiresAt = time() + 600;
-$payload = [
-    'google_id'  => $googleId,
-    'email'      => $email,
-    'name'       => mb_substr($name, 0, 100, 'UTF-8'),
-    'expires_at' => $expiresAt,
-];
-$payload['sig'] = hash_hmac(
-    'sha256',
-    $payload['google_id'] . '|' . $payload['email'] . '|' . $payload['expires_at'],
-    Csrf::token()
-);
-$_SESSION['pending_google_signup'] = $payload;
-
-redirect('choose-role.php');
