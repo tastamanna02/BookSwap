@@ -86,6 +86,7 @@ try {
         CURLOPT_POST           => true,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 15,
+        CURLOPT_PROXY          => '',
         CURLOPT_CAINFO         => __DIR__ . '/config/cacert.pem',
         CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
         CURLOPT_POSTFIELDS     => http_build_query([
@@ -131,6 +132,7 @@ try {
     curl_setopt_array($chUser, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 15,
+        CURLOPT_PROXY          => '',
         CURLOPT_CAINFO         => __DIR__ . '/config/cacert.pem',
         CURLOPT_HTTPHEADER     => [
             'Authorization: Bearer ' . $tokenData['access_token'],
