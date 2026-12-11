@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
+    google_id VARCHAR(255) NULL UNIQUE,
     phone VARCHAR(20) NULL DEFAULT NULL,
     university VARCHAR(150) NULL DEFAULT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -345,3 +346,22 @@ CREATE TABLE IF NOT EXISTS book_images (
         FOREIGN KEY (book_id) REFERENCES books(id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 17. Idempotent upgrade: add users.google_id for Google OAuth sign-in
+-- ---------------------------------------------------------------------------
+SET @has_google_id := (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'users'
+      AND COLUMN_NAME = 'google_id'
+);
+SET @sql_add_google_id := IF(
+    @has_google_id = 0,
+    'ALTER TABLE users ADD COLUMN google_id VARCHAR(255) NULL UNIQUE AFTER email',
+    'SELECT 1'
+);
+PREPARE stmt_add_google_id FROM @sql_add_google_id;
+EXECUTE stmt_add_google_id;
+DEALLOCATE PREPARE stmt_add_google_id;
