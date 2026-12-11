@@ -3,8 +3,9 @@ uploads/*
 !uploads/.htaccess
 !uploads/.gitkeep
 
-# Ignore local AI API credentials
+# Ignore local AI & Google OAuth credentials
 config/ai.php
+config/google.php
 
 # Ignore temporary QA fixtures and AI assistant tooling
 .qa_fixtures/
