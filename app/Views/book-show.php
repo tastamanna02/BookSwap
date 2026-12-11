@@ -1,4 +1,20 @@
 <?php
+/**
+ * View: Single Book Details (app/Views/book-show.php)
+ *
+ * Expected variables from BookController::show():
+ * @var array       $book
+ * @var int|null    $currentUserId
+ * @var bool        $isOwner
+ * @var bool        $isAvailable
+ * @var string|null $formattedPrice
+ * @var int|null    $openOfferId
+ * @var array       $myAvailableBooks
+ * @var string      $listedDate
+ * @var array       $ownerRating
+ * @var array       $galleryImages
+ */
+
 require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
@@ -11,7 +27,7 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
 
 <div class="row g-4">
     <div class="col-md-4">
-        <div class="card border-0 shadow-sm p-3">
+        <div class="card p-3">
             <?php if (!empty($galleryImages)): ?>
                 <button type="button"
                         id="book-cover-zoom-btn"
@@ -48,9 +64,9 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
     </div>
 
     <div class="col-md-8">
-        <div class="card border-0 shadow-sm p-4 mb-4">
+        <div class="card p-4 mb-4">
             <div class="d-flex flex-wrap gap-2 mb-2">
-                <span class="badge bg-light text-dark border"><?= e($book['category_name']) ?></span>
+                <span class="badge bg-light text-dark border"><?= e($book['category_name'] ?? 'Other') ?></span>
                 <span class="badge bg-info text-dark">
                     <?= e(Book::CONDITIONS[$book['book_condition']] ?? ucfirst($book['book_condition'])) ?>
                 </span>
@@ -121,7 +137,7 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
         </div>
 
         <?php if ($isOwner): ?>
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card p-4">
                 <p class="text-muted mb-3">This is your own listing.</p>
                 <div>
                     <a href="<?= e(url('book-form.php?id=' . (int) $book['id'])) ?>" class="btn btn-primary btn-sm">Edit Book</a>
@@ -129,7 +145,7 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
             </div>
 
         <?php elseif ($currentUserId === null): ?>
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card p-4">
                 <p class="text-muted mb-3">Log in to buy or swap this book.</p>
                 <div>
                     <a href="<?= e(url('login.php')) ?>" class="btn btn-primary btn-sm">Log In</a>
@@ -147,7 +163,7 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
 
         <?php else: ?>
             <?php if ($formattedPrice !== null): ?>
-                <div class="card border-0 shadow-sm p-4 mb-4">
+                <div class="card p-4 mb-4">
                     <h2 class="h5 fw-bold mb-3">Buy This Book</h2>
 
                     <?php if ($openOfferId !== null): ?>
@@ -212,7 +228,7 @@ require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'hea
                 </div>
             <?php endif; ?>
 
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card p-4">
                 <h2 class="h5 fw-bold mb-3"><?= $formattedPrice !== null ? 'Propose a swap instead' : 'Swap Options' ?></h2>
 
                 <?php if (empty($myAvailableBooks)): ?>
