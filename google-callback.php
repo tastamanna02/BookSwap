@@ -56,9 +56,12 @@ if (!function_exists('curl_init')) {
     $failToLogin('Server cURL support is required for Google sign-in.');
 }
 
+$caBundle = APP_ROOT . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'cacert.pem';
+$caOpts = is_file($caBundle) ? [CURLOPT_CAINFO => $caBundle] : [];
+
 // 2. Exchange authorization code for an access token
 $ch = curl_init('https://oauth2.googleapis.com/token');
-curl_setopt_array($ch, [
+curl_setopt_array($ch, $caOpts + [
     CURLOPT_POST           => true,
     CURLOPT_POSTFIELDS     => http_build_query([
         'code'          => $code,
@@ -75,15 +78,25 @@ curl_setopt_array($ch, [
 
 $tokenRaw = curl_exec($ch);
 $tokenHttp = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$tokenErrno = curl_errno($ch);
 $tokenErr = curl_error($ch);
 curl_close($ch);
 
+$tokenData = is_string($tokenRaw) ? json_decode($tokenRaw, true) : null;
 if ($tokenRaw === false || $tokenHttp !== 200) {
-    error_log('BookSwap Google token exchange failed: HTTP ' . $tokenHttp . ($tokenErr !== '' ? ' - ' . $tokenErr : ''));
+    $gErr = is_array($tokenData) ? (string) ($tokenData['error'] ?? '') : '';
+    $gDesc = is_array($tokenData) ? (string) ($tokenData['error_description'] ?? '') : '';
+    error_log(sprintf(
+        'BookSwap Google token exchange failed: HTTP %d errno=%d err=%s google_error=%s (%s)',
+        $tokenHttp,
+        $tokenErrno,
+        $tokenErr,
+        $gErr,
+        $gDesc
+    ));
     $failToLogin('Could not complete Google sign-in. Please try again.');
 }
 
-$tokenData = json_decode($tokenRaw, true);
 $accessToken = is_array($tokenData) && isset($tokenData['access_token']) && is_string($tokenData['access_token'])
     ? $tokenData['access_token']
     : '';
@@ -95,7 +108,7 @@ if ($accessToken === '') {
 
 // 3. Fetch verified profile from Google UserInfo endpoint
 $chInfo = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
-curl_setopt_array($chInfo, [
+curl_setopt_array($chInfo, $caOpts + [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT        => 15,
     CURLOPT_CONNECTTIMEOUT => 10,

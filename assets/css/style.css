@@ -156,10 +156,23 @@ a,
 }
 
 .btn-outline-primary:hover,
-.btn-outline-primary:focus-visible {
+.btn-outline-primary:focus-visible,
+.btn-check:checked + .btn-outline-primary,
+.btn-check:checked + .btn-outline-primary:hover {
     background-color: var(--bs-primary) !important;
     border-color: var(--bs-primary) !important;
     color: var(--bs-on-primary) !important;
+}
+
+.btn-outline-primary:hover .text-muted,
+.btn-check:checked + .btn-outline-primary .text-muted {
+    color: var(--bs-on-primary) !important;
+    opacity: 0.88;
+}
+
+.btn-check:focus-visible + .btn-outline-primary {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
 }
 
 .btn-outline-danger {

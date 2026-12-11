@@ -6,6 +6,7 @@ uploads/*
 # Ignore local AI & Google OAuth credentials
 config/ai.php
 config/google.php
+config/cacert.pem
 
 # Ignore temporary QA fixtures and AI assistant tooling
 .qa_fixtures/
