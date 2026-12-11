@@ -86,6 +86,81 @@ class User
     }
 
     /**
+     * Find a user by their linked Google subject ID.
+     */
+    public static function findByGoogleId(string $googleId): ?array
+    {
+        $cleanId = trim($googleId);
+        if ($cleanId === '') {
+            return null;
+        }
+
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare(
+            'SELECT id, name, email, google_id, phone, university, role, failed_attempts, locked_until,
+                    (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
+                    created_at
+             FROM users
+             WHERE google_id = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$cleanId]);
+        $user = $stmt->fetch();
+
+        return $user !== false ? $user : null;
+    }
+
+    /**
+     * Register a new student account from a verified Google OAuth profile.
+     * Generates an unusable random password_hash and enforces 'buyer' or 'seller' role.
+     */
+    public static function createFromGoogle(
+        string $name,
+        string $email,
+        string $googleId,
+        string $role = 'buyer',
+        ?string $phone = null
+    ): int {
+        $pdo = Database::pdo();
+        $randomHash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+        $safeRole = in_array($role, ['buyer', 'seller'], true) ? $role : 'buyer';
+        $cleanName = mb_substr(trim($name), 0, 100, 'UTF-8');
+        $cleanPhone = ($phone !== null && trim($phone) !== '') ? trim($phone) : null;
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO users (name, email, google_id, phone, password_hash, role)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $cleanName !== '' ? $cleanName : 'Student',
+            strtolower(trim($email)),
+            trim($googleId),
+            $cleanPhone,
+            $randomHash,
+            $safeRole,
+        ]);
+
+        return (int) $pdo->lastInsertId();
+    }
+
+    /**
+     * Link a Google subject ID to an existing local user account.
+     */
+    public static function linkGoogleId(int $userId, string $googleId): void
+    {
+        $cleanId = trim($googleId);
+        if ($cleanId === '') {
+            return;
+        }
+
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare(
+            'UPDATE users SET google_id = ? WHERE id = ? AND (google_id IS NULL OR google_id = ?)'
+        );
+        $stmt->execute([$cleanId, $userId, $cleanId]);
+    }
+
+    /**
      * Validate and normalize an optional university name (max 150 chars).
      * Returns ['university' => ?string, 'error' => ?string].
      */
