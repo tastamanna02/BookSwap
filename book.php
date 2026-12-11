@@ -49,7 +49,7 @@ foreach (Book::imagesForBook($bookId) as $extraImg) {
 
 $title = $book['title'];
 $pageScripts = ['assets/js/book.js', 'assets/js/buy.js'];
-require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
+require __DIR__ . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
 <nav aria-label="breadcrumb" class="mb-3">
@@ -322,4 +322,4 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
 </div>
 <?php endif; ?>
 
-<?php require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
+<?php require __DIR__ . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'footer.php'; ?>

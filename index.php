@@ -27,7 +27,7 @@ $currentUserId = Auth::id() ?? 0;
 
 $title = 'Browse Books';
 $pageScript = 'assets/js/browse.js';
-require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
+require __DIR__ . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'header.php';
 ?>
 
 <section class="p-3 p-md-5 mb-4 rounded-3 bg-white border shadow-sm hero-card">
@@ -199,4 +199,4 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'head
     <ul id="pager" class="pagination justify-content-center mb-0"></ul>
 </nav>
 
-<?php require __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
+<?php require __DIR__ . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'footer.php'; ?>

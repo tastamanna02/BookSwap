@@ -175,13 +175,13 @@ class Auth
         if (!self::isAdmin()) {
             http_response_code(403);
             $title = 'Access Denied';
-            require APP_ROOT . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'header.php';
+            require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'header.php';
             echo '<div class="alert alert-danger shadow-sm my-4">'
                 . '<h1 class="h5 mb-2">403 - Access Denied</h1>'
                 . '<p class="mb-3">You do not have permission to view this page.</p>'
                 . '<a href="' . e(url('index.php')) . '" class="btn btn-outline-danger btn-sm">Return Home</a>'
                 . '</div>';
-            require APP_ROOT . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'footer.php';
+            require APP_ROOT . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'footer.php';
             exit;
         }
     }
